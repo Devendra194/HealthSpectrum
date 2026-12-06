@@ -6,6 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request,
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from core.config import settings
 from core.database import get_db
@@ -47,12 +48,18 @@ DUPLICATE = "An account with this email already exists"
 
 
 async def load_user(db: AsyncSession, user: User) -> UserOut:
-    await db.refresh(user)
-    await db.refresh(user, attribute_names=["doctor", "patient"])
-    for profile in (user.doctor, user.patient):
-        if profile is not None:
-            await db.refresh(profile)
-    return UserOut.model_validate(user)
+    # Use a fresh SELECT with explicit eager loading.
+    # db.refresh() after a commit still causes MissingGreenlet on server-computed columns
+    # (updated_at has onupdate=func.now() which SQLAlchemy expires at flush time, not commit
+    # time, so expire_on_commit=False does not help).  A new query avoids that entirely.
+    fresh = await db.scalar(
+        select(User).where(User.id == user.id).options(
+            selectinload(User.doctor), selectinload(User.patient)
+        )
+    )
+    if fresh is None:
+        raise HTTPException(status_code=500, detail="Session error")
+    return UserOut.model_validate(fresh)
 
 
 def _throttle_registration(request: Request) -> None:

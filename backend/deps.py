@@ -7,10 +7,11 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from core.database import get_db
 from core.security import decode_access_token
-from models import AccountStatus, RefreshSession, User, UserRole, VerificationStatus
+from models import AccountStatus, Doctor, Patient, RefreshSession, User, UserRole, VerificationStatus
 
 bearer = HTTPBearer(auto_error=False)
 UNAUTHORIZED = HTTPException(status_code=401, detail="Not authenticated", headers={"WWW-Authenticate": "Bearer"})
@@ -36,7 +37,11 @@ async def get_current_user(
     )))
     if not live:  # logged out, rotated-away family revoked, or expired
         raise UNAUTHORIZED
-    user = await db.get(User, user_id)
+    user = await db.scalar(
+        select(User).where(User.id == user_id).options(
+            selectinload(User.doctor), selectinload(User.patient)
+        )
+    )
     if user is None:
         raise UNAUTHORIZED
     if user.tokens_valid_after and user.tokens_valid_after.timestamp() > float(payload["iat"]):
