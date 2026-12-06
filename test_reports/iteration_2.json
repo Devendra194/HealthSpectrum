@@ -1,0 +1,51 @@
+{
+  "summary": "Full-stack testing of new clinical features: patient profiles, pgx rules, compatibility checker, genetics/allergies/medications PATCH. 19/19 backend tests pass. Frontend mostly working with one critical integration bug found.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {
+        "component": "PatientProfile page for QHS-P-* patients",
+        "issue": "Dashboard 'View profile' buttons navigate to /doctor/patients/QHS-P-1001 which returns 404 from /api/clinical/patients/QHS-P-1001. The clinical API only accepts DEMO-{idx} or UUID formats. Page renders blank/loading state forever.",
+        "selector": "button:has-text('View profile') in DoctorDashboard recent_patients",
+        "priority": "HIGH"
+      }
+    ],
+    "integration_issues": [
+      {
+        "flow": "Dashboard Recent Patients → View Profile → Patient Profile page",
+        "issue": "Demo patients in dashboard overview use QHS-P-{1001+i} IDs (from services/demo_data.py) while clinical patient profiles use DEMO-{idx} IDs (from routers/clinical.py). These are two separate demo datasets with incompatible ID formats. Clicking View profile from dashboard results in a blank page.",
+        "affected_selectors": ["[data-testid^='recent-patients-view-']"]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_clinical.py",
+    "/app/test_reports/pytest/clinical_results.xml"
+  ],
+  "action_items": [
+    "CRITICAL: Fix ID mismatch between dashboard demo patients (QHS-P-1001) and clinical API demo patients (DEMO-0). Fix: either update demo_data.py service to return DEMO-{idx} format patient_ids, or update PatientProfile to handle QHS-P-* IDs by mapping them to DEMO-{i} (i = id_number - 1001).",
+    "MINOR: The /doctor/patients route renders SectionPage (generic), not a dedicated patients list page. It shows demo patients table but no View Profile buttons. Consider adding view profile buttons to this patients list page too."
+  ],
+  "critical_code_review_comments": [
+    "ID FORMAT MISMATCH (CRITICAL): services/demo_data.py generates patient_ids as 'QHS-P-{1001+i}' while routers/clinical.py generates DEMO patients as 'DEMO-{idx}'. These are two independent demo datasets. When DoctorDashboard renders PatientsTable with recent_patients from /api/doctor/overview, it navigates to /doctor/patients/QHS-P-1001. PatientProfile calls /api/clinical/patients/QHS-P-1001 which returns 404 (not DEMO-* or UUID). Fix: either unify ID format or add mapping in PatientProfile component.",
+    "The /doctor/patients route uses SectionPage (a generic catch-all) not a dedicated patients list page. DOCTOR_NAV links to /doctor/patients but there's no specific Route for it - it falls into ':section' catch-all route.",
+    "Clinical patients page shows only the 24 DEMO-* patients from /api/clinical/patients, not the QHS-P-* patients from the dashboard overview. User sees different patient sets in different views."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_clinical.py"
+  ],
+  "success_rate": {
+    "backend": "100% (19/19 tests pass)",
+    "frontend": "75% (critical flows work: login, sidebar check, DEMO-* patient profile with all tabs, compatibility checker UI; broken: View profile from dashboard for QHS-P-* patients)"
+  },
+  "test_credentials": "Created TEST_ui_doc_1796567278_24862@example.com / TestPass1! doctor account for UI testing",
+  "seed_data_creation": "Created TEST_doc and TEST_pat accounts in backend tests (cleaned up per-run). Created TEST_ui_doc for UI testing.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "19/19 backend clinical tests pass. Frontend: doctor login/register works, sidebar has no Genetic Analysis, DEMO-* patient profiles load with all 5 tabs (Overview/Genetic Markers/Allergies/Medications/Compatibility Check), demo patients read-only, compatibility checker UI functional. Critical bug: dashboard 'View profile' buttons use QHS-P-1001 format patient_ids from demo_data.py while clinical API uses DEMO-{idx} format - these are incompatible, causing blank page. Fix ID mismatch to unblock dashboard->profile navigation.",
+  "rca_of_issue": "Root cause: Two independent demo patient datasets. (1) services/demo_data.py creates DoctorOverview with patient_id='QHS-P-{1001+i}' for the dashboard. (2) routers/clinical.py generates DEMO-{idx} patients for clinical API. DoctorDashboard.PatientsTable navigates to /doctor/patients/{patient_id} using the QHS-P-* IDs from the overview. PatientProfile page fetches /api/clinical/patients/{patientId} with the QHS-P-* ID, which returns 404 (backend only recognizes DEMO-* or UUID). Fix options: (a) Update demo_data.py to use 'DEMO-{i}' as patient_id. (b) Add QHS-P-* -> DEMO-* mapping in PatientProfile. (c) Update clinical API to handle QHS-P-* IDs."
+}

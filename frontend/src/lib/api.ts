@@ -33,7 +33,8 @@ function csrfToken(): string | undefined {
 
 async function send(method: string, path: string, body?: unknown): Promise<Response> {
   const headers: Record<string, string> = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const isFormData = body instanceof FormData;
+  if (body !== undefined && !isFormData) headers["Content-Type"] = "application/json";
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   const csrf = csrfToken();
   if (csrf && (path === "/auth/refresh" || path === "/auth/logout")) headers["X-CSRF-Token"] = csrf;
@@ -41,7 +42,7 @@ async function send(method: string, path: string, body?: unknown): Promise<Respo
     method,
     headers,
     credentials: "include",
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : isFormData ? (body as FormData) : JSON.stringify(body),
   });
 }
 

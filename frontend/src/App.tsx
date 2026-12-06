@@ -3,6 +3,7 @@ import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import { ForgotPassword, ResetPassword } from "@/pages/PasswordRecovery";
 import DoctorDashboard from "@/pages/doctor/DoctorDashboard";
+import PatientProfile from "@/pages/doctor/PatientProfile";
 import PatientDashboard from "@/pages/patient/PatientDashboard";
 import { AiAssistantPage, HumanBodyPage } from "@/pages/patient/PatientExtras";
 import SectionPage from "@/pages/SectionPage";
@@ -37,6 +38,7 @@ export default function App() {
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<DoctorDashboard />} />
         <Route path="settings" element={<AccountPage role="doctor" mode="settings" />} />
+        <Route path="patients/:patientId" element={<PatientProfile />} />
         <Route path=":section" element={<SectionPage role="doctor" />} />
       </Route>
 

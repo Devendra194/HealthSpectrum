@@ -105,7 +105,8 @@ export function PatientProfileSheet({ patient, onClose }: { patient: PatientRow 
   );
 }
 
-export function PatientsTable({ rows, onView, testPrefix = "recent-patients" }: { rows: PatientRow[]; onView: (p: PatientRow) => void; testPrefix?: string }) {
+export function PatientsTable({ rows, onView, testPrefix = "recent-patients" }: { rows: PatientRow[]; onView?: (p: PatientRow) => void; testPrefix?: string }) {
+  const navigate = useNavigate();
   if (rows.length === 0) return <EmptyState message="No patients match." testId={`${testPrefix}-empty`} />;
   return (
     <Table data-testid={`${testPrefix}-table`}>
@@ -127,7 +128,7 @@ export function PatientsTable({ rows, onView, testPrefix = "recent-patients" }: 
             <TableCell><StatusBadge value={p.risk_status} /></TableCell>
             <TableCell className="text-right">
               <button
-                onClick={() => onView(p)}
+                onClick={() => navigate(`/doctor/patients/${p.patient_id}`)}
                 data-testid={`${testPrefix}-view-${p.patient_id}`}
                 className="rounded-lg border border-soft-border px-3 py-1.5 text-xs font-semibold text-teal transition-colors hover:border-teal hover:bg-light-teal"
               >
@@ -339,7 +340,7 @@ export default function DoctorDashboard() {
           }
         >
           {overview.isPending ? <SkeletonRows rows={6} /> : overview.isError ? <ErrorState onRetry={() => overview.refetch()} /> : (
-            <PatientsTable rows={data?.recent_patients ?? []} onView={setSelected} />
+            <PatientsTable rows={data?.recent_patients ?? []} />
           )}
         </Panel>
 

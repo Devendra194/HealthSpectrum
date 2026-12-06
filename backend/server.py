@@ -9,6 +9,7 @@ from core.config import settings
 from core.database import SessionLocal, engine
 from routers import admin as admin_router
 from routers import auth as auth_router
+from routers import clinical as clinical_router
 from routers import doctors as doctors_router
 from routers import patients as patients_router
 
@@ -56,13 +57,14 @@ async def health():
 api_router.include_router(auth_router.router)
 api_router.include_router(patients_router.router)
 api_router.include_router(doctors_router.router)
+api_router.include_router(clinical_router.router)
 api_router.include_router(admin_router.router)
 
 app.add_middleware(
     CORSMiddleware,
     allow_credentials=True,
     allow_origins=settings.cors_origins,
-    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "PUT", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization", "X-CSRF-Token"],
 )
 

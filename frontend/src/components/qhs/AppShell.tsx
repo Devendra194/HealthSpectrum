@@ -49,7 +49,6 @@ interface NavItem { to: string; label: string; Icon: LucideIcon; testId: string 
 export const DOCTOR_NAV: NavItem[] = [
   { to: "/doctor/dashboard", label: "Dashboard", Icon: LayoutDashboard, testId: "nav-dashboard" },
   { to: "/doctor/patients", label: "Patients", Icon: Users, testId: "nav-patients" },
-  { to: "/doctor/genetic-analysis", label: "Genetic Analysis", Icon: Dna, testId: "nav-genetic-analysis" },
   { to: "/doctor/prescriptions", label: "Prescriptions", Icon: ClipboardList, testId: "nav-prescriptions" },
   { to: "/doctor/pgx-risk-queue", label: "PGx Risk Queue", Icon: ShieldAlert, testId: "nav-pgx-risk-queue" },
   { to: "/doctor/clinical-alerts", label: "Clinical Alerts", Icon: TriangleAlert, testId: "nav-clinical-alerts" },
