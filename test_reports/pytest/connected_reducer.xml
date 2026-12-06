@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="7" failures="0" errors="0" time="0.009351933">
+    <testsuite name="src/pages/doctor/samples/sampleReducer.test.ts" timestamp="2026-12-06T15:38:40.025Z" hostname="agent-env-bdb25c83-6fb1-46ad-aa70-52a42a18db0d" tests="7" failures="0" errors="0" skipped="0" time="0.009351933">
+        <testcase classname="src/pages/doctor/samples/sampleReducer.test.ts" name="connected synthetic examples &gt; has isolated default counts and unique records" time="0.002058689">
+        </testcase>
+        <testcase classname="src/pages/doctor/samples/sampleReducer.test.ts" name="connected synthetic examples &gt; retains all form fields and normalizes exact pair without duplicating alerts" time="0.001197359">
+        </testcase>
+        <testcase classname="src/pages/doctor/samples/sampleReducer.test.ts" name="connected synthetic examples &gt; duplicate active pair retains reviewed note until the last active prescription ends" time="0.000601636">
+        </testcase>
+        <testcase classname="src/pages/doctor/samples/sampleReducer.test.ts" name="connected synthetic examples &gt; preserves dismissal while duplicate prescription remains active" time="0.000221299">
+        </testcase>
+        <testcase classname="src/pages/doctor/samples/sampleReducer.test.ts" name="connected synthetic examples &gt; unknown medication and wrong patient do not invent alerts" time="0.003030837">
+        </testcase>
+        <testcase classname="src/pages/doctor/samples/sampleReducer.test.ts" name="connected synthetic examples &gt; allergy status only affects the matching alert" time="0.000316006">
+        </testcase>
+        <testcase classname="src/pages/doctor/samples/sampleReducer.test.ts" name="connected synthetic examples &gt; reset removes added records and notes repeatedly without stale references" time="0.000798183">
+        </testcase>
+    </testsuite>
+</testsuites>

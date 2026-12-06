@@ -41,6 +41,7 @@ export const PgxQueueRows = ({ alerts, synthetic, onReview }: {
         <TableCell data-testid={`pgx-marker-${a.id}`} className="font-mono text-xs text-muted-ink whitespace-normal min-w-28 max-w-44">{a.high_risk_marker ?? "—"}</TableCell>
         <TableCell className="text-xs text-muted-ink whitespace-normal min-w-48 max-w-72">
           <p data-testid={`pgx-detail-${a.id}`}>{a.detail}</p>
+          {synthetic && a.status === "resolved" && <p className="mt-1" data-testid={`pgx-resolved-${a.id}`}>No active sample prescription. Historical example only.</p>}
           {a.source && <p className="mt-1.5 text-[11px]" data-testid={`pgx-source-${a.id}`}>Source: {a.source}</p>}
         </TableCell>
         <TableCell className="whitespace-normal min-w-28 max-w-52">

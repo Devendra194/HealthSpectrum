@@ -1,0 +1,201 @@
+{
+  "results": [
+    {
+      "name": "Rx default 10/12/1/1, case-insensitive searches, empty state, safe patient labels and unique testids",
+      "passed": true
+    },
+    {
+      "name": "Alerts 10, allergy2/PGx8, severity5/4/1; PGx8; searches and safe profile labels",
+      "passed": true
+    },
+    {
+      "name": "Sample modal eight patients, required/date/refill validation, cancel/close and cleared draft",
+      "passed": true
+    },
+    {
+      "name": "Bidirectional review/dismiss/note sync with SPA persistence and cancel clearing drafts",
+      "passed": true
+    },
+    {
+      "name": "Duplicate active Rx preserves review; last completion resolves both pages; exact re-add reopens once",
+      "passed": true
+    },
+    {
+      "name": "Unknown/wrong pair unassessed without false alerts; allergy cancellation only resolves exact allergy",
+      "passed": true
+    },
+    {
+      "name": "Repeated resets from every page restore 12/10/8 and clear saved notes and pending review drafts",
+      "passed": true
+    },
+    {
+      "name": "Shared real source selection: safe Rx read, ABORTED alert GET errors, sample state preserved on return",
+      "passed": true
+    },
+    {
+      "name": "Responsive 320/768/1024/1440: all pages, modal bounds/scrolling, input usable and unique testids",
+      "passed": true
+    },
+    {
+      "name": "Reload and actual logout/login reset workspace sample state to 10/10/8 visible defaults",
+      "passed": true
+    },
+    {
+      "name": "Network isolation and zero runtime page errors",
+      "passed": true
+    }
+  ],
+  "network": [
+    {
+      "phase": "synthetic",
+      "method": "POST",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/auth/login",
+      "body": "[REDACTED AUTH]"
+    },
+    {
+      "phase": "synthetic",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/doctor/overview?range=30d",
+      "body": null
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/prescriptions?status=active",
+      "body": null
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts?",
+      "body": null
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts?",
+      "body": null
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts?",
+      "body": null
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts?",
+      "body": null
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts/pgx-queue?",
+      "body": null
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts/pgx-queue?",
+      "body": null
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts/pgx-queue?",
+      "body": null
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts/pgx-queue?",
+      "body": null
+    },
+    {
+      "phase": "synthetic",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/auth/me",
+      "body": null
+    },
+    {
+      "phase": "synthetic",
+      "method": "POST",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/auth/refresh",
+      "body": null
+    },
+    {
+      "phase": "synthetic",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/auth/me",
+      "body": null
+    },
+    {
+      "phase": "synthetic",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/doctor/overview?range=30d",
+      "body": null
+    },
+    {
+      "phase": "synthetic",
+      "method": "POST",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/auth/logout",
+      "body": "[REDACTED AUTH]"
+    },
+    {
+      "phase": "synthetic",
+      "method": "POST",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/auth/login",
+      "body": "[REDACTED AUTH]"
+    },
+    {
+      "phase": "synthetic",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/doctor/overview?range=30d",
+      "body": null
+    }
+  ],
+  "blocked": [
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts?"
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts?"
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts?"
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts?"
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts/pgx-queue?"
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts/pgx-queue?"
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts/pgx-queue?"
+    },
+    {
+      "phase": "real-source-readonly",
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/alerts/pgx-queue?"
+    }
+  ],
+  "page_errors": []
+}

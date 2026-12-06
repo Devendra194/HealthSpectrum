@@ -1,0 +1,35 @@
+{
+  "summary": "Frontend-only connected synthetic examples verified: final browser run 11/11 groups passed, pure reducer 7/7 passed, TypeScript typecheck passed. Confirmed cross-page persistence/synchronization, resets, validation, source isolation and responsive layouts. INTENTIONALLY MOCKED in-memory UI data only; real auth was used. No application implementation files or actual clinical records changed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/tests/connected_samples_browser.py",
+    "/app/frontend/src/pages/doctor/samples/sampleReducer.test.ts",
+    "/app/test_reports/connected_samples_results.json",
+    "/app/test_reports/pytest/connected_reducer.xml"
+  ],
+  "action_items": [
+    "No feature fixes identified in the tested connected-sample workflows.",
+    "Real clinical mutations and successful real-alert fetch/sync remain deliberately untested: existing real alert GETs auto-write. Use disposable clinical data for any future end-to-end real-mode testing."
+  ],
+  "critical_code_review_comments": [
+    "Provider wraps the protected doctor route, retaining sample state during SPA child navigation and remounting after logout. Browser tests confirmed both behaviors.",
+    "Network evidence confirms zero /api/prescriptions, /api/clinical/patients or /api/alerts requests during synthetic actions, and zero sample identifiers sent to APIs. Only read-only real prescriptions GET was allowed during real-source checks.",
+    "Real GET /api/alerts and /api/alerts/pgx-queue were ABORTED by frontend-only request interception before reaching the server, including retries. Error states appeared correctly. No fake success responses, auth mocks or clinical mutation requests were used.",
+    "No actionable feature-specific defect found in reviewed files. Expected console resource failures were exclusively the deliberately aborted real-alert GETs and the initial reload /api/auth/me 401 followed by successful real refresh; zero runtime page exceptions."
+  ],
+  "updated_files": [
+    "/app/tests/connected_samples_browser.py",
+    "/app/frontend/src/pages/doctor/samples/sampleReducer.test.ts",
+    "/app/test_reports/connected_samples_results.json",
+    "/app/test_reports/pytest/connected_reducer.xml",
+    "/app/test_reports/iteration_5.json"
+  ],
+  "success_rate": {"backend": "N/A — frontend-only scope; backend tests not run", "frontend": "100% final browser groups (11/11), reducer tests (7/7), and typecheck"},
+  "test_credentials": "Existing doctor credentials read from /app/memory/test_credentials.md. Accounts and credentials unchanged.",
+  "seed_data_creation": "None. TEST_ notes, prescriptions and statuses existed only in React sample memory and were removed by reset/reload/sign-out. No actual patient or clinical records mutated.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Verified default Rx active10/all12/completed1/cancelled1; alerts10 with allergy2/PGx8 and critical5/warning4/info1; PGx8. Tested case-insensitive search across supported patient/drug/Rx-number/gene/health-ID fields and unknown-empty states. Modal: 8 fictional patient options, required patient+medication, reversed-date rejection, native invalidity for refills -1/13/1.5, valid12, create/cancel/close and cleared drafts. Notes/instructions/dosage/date/refills roundtrip covered in reducer. Clinical review+note showed in PGx; PGx dismissal+note showed in Clinical Alerts. Duplicate normalized pair retained reviewed state/note until final active Rx cancelled, resolved in both pages with historical note, then exact re-add reopened one alert with cleared review fields. Reducer separately verified dismissed-state retention with duplicate and unchanged other-patient alerts. Unknown drug and wrong patient pair remained unassessed without new alerts; cancelling Amoxicillin resolved only matching allergy while Ibuprofen and PGx remained unchanged. Repeated reset from each page restored 12/10/8 and removed notes/new Rx/status edits; pending Clinical/PGx drafts cleared. Shared real-source selection persisted across SPA navigation, sample rows vanished, intercepted alert GET errors displayed, and sample state survived switch back. Reload and actual logout/login restored pristine samples. All pages and modal verified at widths320/768/1024/1440, height844; no page overflow, controls in bounds, modal scroll/input usable, unique changed-page/modal testids, no fake patient links. Initial/final desktop screenshots reviewed; no feature visual defect found. Native date inputs are present; no custom-calendar requirement was assumed.",
+  "rca_of_issue": "No application defect reproduced. Initial harness execution needed an explicit exec namespace. First browser run submitted re-login on the default Patient tab after sign-out; corrected test to select Doctor. A subsequent responsive run timed out on mobile navigation while scrolled following modal use; corrected test to scroll to top, avoid toggling an already-open menu, and wait for Sheet transitions. Final full rerun passed all groups with no application code changes. These were test-harness issues, not auth or sample-state failures."
+}

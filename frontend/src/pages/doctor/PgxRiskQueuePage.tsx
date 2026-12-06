@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { RefreshCw, Search, CheckCircle2, XCircle, Dna, FlaskConical } from "lucide-react";
+import { RefreshCw, Search, CheckCircle2, XCircle, Dna } from "lucide-react";
 import { toast } from "sonner";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -8,13 +8,14 @@ import { SkeletonRows, EmptyState, ErrorState } from "@/components/qhs/DashBits"
 import { apiGet, apiPost, apiPatch } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-import { createPgxSamples, type PgxQueueAlert } from "./pgxQueueSamples";
+import { type PgxQueueAlert } from "./pgxQueueSamples";
 import { PgxQueueRows } from "./PgxQueueRows";
+import { useClinicalSamples } from "./samples/useClinicalSamples";
+import { SampleSourceControls } from "./samples/SampleSourceControls";
 
 export default function PgxRiskQueuePage() {
   const qc = useQueryClient();
-  const [synthetic, setSynthetic] = useState(true);
-  const [samples, setSamples] = useState(createPgxSamples);
+  const { synthetic, setSynthetic, alerts: samples, resetSamples, reviewAlert } = useClinicalSamples();
   const [q, setQ] = useState("");
   const [sevFilter, setSevFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("open");
@@ -32,7 +33,7 @@ export default function PgxRiskQueuePage() {
     queryFn: () => apiGet<PgxQueueAlert[]>(`/alerts/pgx-queue?${params}`),
     enabled: !synthetic,
   });
-  const alerts = synthetic ? samples : liveAlerts;
+  const alerts = useMemo(() => synthetic ? samples.filter((a) => a.alert_type === "pgx_gene_drug") : liveAlerts, [synthetic, samples, liveAlerts]);
 
   function clearControls() {
     setQ(""); setSevFilter("all"); setStatusFilter("open");
@@ -41,8 +42,8 @@ export default function PgxRiskQueuePage() {
 
   async function syncNow() {
     if (synthetic) {
-      setSamples(createPgxSamples()); clearControls();
-      toast.success("Synthetic examples reset. Real records unchanged.");
+      resetSamples(); clearControls();
+      toast.success("All connected examples reset. Real records unchanged.");
       return;
     }
     setSyncing(true);
@@ -58,17 +59,14 @@ export default function PgxRiskQueuePage() {
   async function submitReview() {
     if (!reviewing || saving) return;
     if (synthetic) {
-      setSamples((current) => current.map((a) => a.id === reviewing.id ? {
-        ...a, status: reviewing.type === "review" ? "reviewed" : "dismissed",
-        review_notes: reviewNote.trim() || null, reviewed_by_name: "Synthetic example reviewer",
-        reviewed_at: new Date().toISOString(),
-      } : a));
+      reviewAlert(reviewing.id, reviewing.type, reviewNote);
       toast.success(reviewing.type === "review" ? "Sample marked reviewed — no clinical record changed" : "Sample dismissed — no clinical record changed");
       setReviewing(null); setReviewNote("");
       return;
     }
     setSaving(true);
     try {
+      if (reviewing.id.startsWith("sample-")) throw new Error("Synthetic records cannot be submitted");
       await apiPatch(`/alerts/${reviewing.id}/${reviewing.type}`, { notes: reviewNote || null });
       toast.success(reviewing.type === "review" ? "Marked as reviewed" : "Alert dismissed");
       qc.invalidateQueries({ queryKey: ["pgx-queue"] });
@@ -82,7 +80,7 @@ export default function PgxRiskQueuePage() {
     const n = q.trim().toLowerCase();
     return alerts.filter((a) =>
       (sevFilter === "all" || a.severity === sevFilter) &&
-      (statusFilter === "open" ? a.status !== "dismissed" : a.status === statusFilter) &&
+      (statusFilter === "open" ? ["active", "reviewed"].includes(a.status) : a.status === statusFilter) &&
       (!n || [a.patient_name, a.patient_health_id, a.gene, a.medication].some((v) => v?.toLowerCase().includes(n)))
     );
   }, [alerts, q, sevFilter, statusFilter]);
@@ -108,24 +106,12 @@ export default function PgxRiskQueuePage() {
         <button onClick={syncNow} disabled={syncing || saving} data-testid="pgx-sync-btn"
           className="inline-flex items-center gap-2 rounded-lg border border-soft-border bg-white px-4 py-2 text-sm font-semibold text-navy shadow-sm hover:border-teal hover:text-teal disabled:opacity-50">
           <RefreshCw className={cn("size-4", syncing && "animate-spin")} />
-          {synthetic ? "Reset examples" : syncing ? "Syncing…" : "Sync Queue"}
+          {synthetic ? "Reset all examples" : syncing ? "Syncing…" : "Sync Queue"}
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Queue data source" data-testid="pgx-data-source">
-        {[true, false].map((sampleMode) => (
-          <button key={String(sampleMode)} disabled={saving || syncing} aria-pressed={synthetic === sampleMode}
-            onClick={() => { setSynthetic(sampleMode); clearControls(); }} data-testid={sampleMode ? "pgx-mode-synthetic" : "pgx-mode-real"}
-            className={cn("rounded-lg border px-4 py-2 text-sm font-semibold transition-colors disabled:opacity-50",
-              synthetic === sampleMode ? "bg-navy border-navy text-white" : "bg-white border-soft-border text-navy hover:border-teal")}>
-            {sampleMode ? "Synthetic examples" : "Real patients"}
-          </button>
-        ))}
-      </div>
-      {synthetic && <div role="note" data-testid="pgx-synthetic-notice" className="flex items-start gap-3 border-l-4 border-amber-400 bg-amber-50 p-4 text-sm text-amber-950">
-        <FlaskConical className="mt-0.5 size-5 shrink-0" />
-        <p><strong>Synthetic examples — not real patients.</strong> Review notes and dismissals stay on this page and reset when you leave or reload. No clinical records or audit logs are changed. Not for treatment decisions.</p>
-      </div>}
+      <SampleSourceControls prefix="pgx" synthetic={synthetic} disabled={saving || syncing}
+        onChange={(value) => { setSynthetic(value); clearControls(); }} />
 
       {reviewing && (
         <div className="rounded-xl border border-soft-border bg-white p-4 shadow-sm space-y-3" data-testid="review-inline-form">
@@ -174,6 +160,7 @@ export default function PgxRiskQueuePage() {
             <option value="active">Awaiting review</option>
             <option value="reviewed">Reviewed</option>
             <option value="dismissed">Dismissed</option>
+            {synthetic && <option value="resolved">Resolved (no active sample Rx)</option>}
           </select>
         </div>
 

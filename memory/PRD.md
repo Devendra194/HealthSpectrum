@@ -11,6 +11,7 @@ Build a fully functional QHS (Quick Health Spectrum) platform for genomics-infor
 - Real clinical alerts generated from allergy/PGx screening — reviewable, dismissible
 - PGx Risk Queue showing active gene-drug interactions per patient
 - Latest request (2026-12-06): fill the PGx Risk Queue with synthetic data; user selected interactive examples isolated from real records.
+- Follow-up (2026-12-06): “same like that also fill prescriptions and clinincal alerts similar to that”. User chose **Connected sample records**, sharing fictional patients and supported changes across the sample pages.
 - Prescriptions module with Rx numbers, dates, refills, status
 - Audit logs recording every clinical action
 - Never automatically prescribe or adjust doses
@@ -98,13 +99,28 @@ Build a fully functional QHS (Quick Health Spectrum) platform for genomics-infor
 - `/doctor/pgx-risk-queue` now initially displays 8 clearly labeled fictional examples: 4 critical, 3 warning, 1 informational. Example gene/drug associations and severity mappings reference existing QHS seeded rules; they are not newly validated clinical guidance.
 - Preserved the existing queue table and styling. Added Synthetic examples / Real patients source controls, source references, status filtering, and Reset examples.
 - Search supports patient name, health ID, gene, and medication; severity/status filters combine. Sample reviews/dismissals support optional notes, visible saved notes, cancel, and reviewed/dismissed views.
-- **MOCKED/UI-only**: sample data and review state exist only in page memory. Leaving/reloading resets them; source toggling within the page retains sample state. Reset restores the original 8 entries and clears filters/drafts.
+- **MOCKED/UI-only**: initially page-local; superseded by Phase 6 shared doctor-workspace memory, preserving samples across page navigation and resetting on reload/sign-out/reset.
 - Synthetic mode disables the live queue query, and sample actions return before any sync/review/dismiss API calls. No sample patients, prescriptions, clinical alerts, or audit entries are inserted. Sample names are not linked to real patient profiles. No backend/authentication/database changes.
 - Existing real-patient API and profile navigation remain available through the Real patients source. Source changes clear pending notes/review targets; real sync/review also invalidate the clinical-alerts query.
 - Files: `frontend/src/pages/doctor/PgxRiskQueuePage.tsx`, `PgxQueueRows.tsx`, `pgxQueueSamples.ts`.
 - Verification: TypeScript check and targeted lint passed; authenticated external preview smoke check showed all 8 rows. `/app/test_reports/iteration_4.json`: **11/11 executed frontend test groups passed**, including notes/review/dismiss/cancel/reset/reload, searches/filters, unique test IDs, and responsive widths 320/768/1024/1440 (table-local scrolling allowed). Network checks confirmed zero alert requests, clinical mutations, or sample IDs submitted during synthetic-only actions.
 - Coverage limitation: real-source switching/live API flow was not browser-tested because existing GET `/api/alerts/pgx-queue` auto-syncs and can write alerts. Source-switch draft clearing/state preservation were source-inspected only. SPA leave/return reset not separately browser-tested; full reload reset passed. No application changes by testing agent.
 - Test credentials unchanged; reuse `/app/memory/test_credentials.md`.
+
+### Phase 6 — Connected prescription and clinical-alert examples (complete 2026-12-06)
+- User approved connected sample records, preserving existing UI and isolating all fictional data from real clinical records.
+- Added **12 sample prescriptions** (10 active, 1 completed, 1 cancelled), **10 sample clinical alerts** (8 PGx, 2 exact-match allergy examples), linked to the same 8 fictional patients as the PGx queue. No dosing guidance seeded; dosage displays “Not specified (sample)”.
+- Shared React provider inside doctor workspace: sample source selection and changes survive navigation among Prescriptions, Clinical Alerts, PGx, and other doctor pages. All samples reset on reload, sign-out, or **Reset all examples** on any of the three sample pages. This replaces Phase 5's page-leave reset behavior.
+- New sample prescription form: fictional-patient dropdown only, required patient/medication validation, date ordering, integer refills 0–12, dosage/instructions/notes capture, cancel/close. Modal is keyboard-accessible and scrollable on mobile.
+- Complete/cancel a sample Rx updates its linked alert to synthetic-only `resolved` when the last active Rx for that exact patient/drug ends. Resolved entries show “No active sample prescription. Historical example only.” in both alert views. Re-adding that exact pair reactivates the same alert with cleared review state; duplicates never add extra alerts. Duplicate active Rx preserve existing review/dismiss state until final exposure ends.
+- Only predefined sample patient–drug pairs are screened, normalized for case/whitespace. Unknown drugs and wrong-patient pairs show **Not assessed — no matching sample rule**, never invented risks or a claim of safety.
+- Clinical Alerts and PGx review/dismiss/note changes sync bidirectionally. All pages support search, status/severity/type filters as applicable; reset clears draft forms/filters and all connected sample edits.
+- **MOCKED/UI-only:** no database, backend, authentication, integrations, or real audit-record changes. Sample queries are disabled, and all sample mutations return before API calls. Fake patients do not navigate to actual patient profiles. Existing real source remains accessible; real mutations reject sample identifiers defensively.
+- New files: `NewPrescriptionModal.tsx`, `ClinicalAlertCard.tsx`, `samples/clinicalSamples.ts`, `samples/sampleReducer.ts`, `samples/useClinicalSamples.ts`, `samples/ClinicalSamplesProvider.tsx`, `samples/SampleSourceControls.tsx`; updated `App.tsx`, `PrescriptionsPage.tsx`, `ClinicalAlertsPage.tsx`, `PgxRiskQueuePage.tsx`, `PgxQueueRows.tsx`.
+- Preview smoke initially found stale Vite resolution after a file extension rename. Fixed by using a distinct hook module basename (`useClinicalSamples.ts`); subsequent authenticated smoke passed with 10 active sample Rx rows.
+- Testing: `/app/test_reports/iteration_5.json`: **11/11 browser test groups + 7/7 reducer tests passed**, typecheck passed, targeted implementation lint clean. Confirmed cross-page persistence, duplicate/resolved/reactivated scenarios, validation, note synchronization, global reset, reload/sign-out, unique test IDs, and responsive pages/modal at 320/768/1024/1440.
+- Network verification: **zero clinical API requests and no sample identifiers submitted during sample-only actions**. Only a read-only real prescriptions fetch was allowed for source-switch checks. Existing auto-writing real alert GET requests were deliberately aborted before reaching the server; error/retry states and return-to-sample preservation passed. Successful real-alert fetch/sync/mutations still need an isolated real-data regression.
+- Test-only additions: `/app/tests/connected_samples_browser.py`, `samples/sampleReducer.test.ts`, `/app/test_reports/connected_samples_results.json`, `/app/test_reports/pytest/connected_reducer.xml`. No application fixes from testing agent; no credentials created or changed.
 
 ## Data Models
 
@@ -129,10 +145,10 @@ pair_number, gene, medication, high_risk_marker, clinical_impact, alert_action, 
 ## Prioritized Backlog
 
 ### P0
-- No blocking issues found in the requested synthetic-example feature.
+- No blocking issues found in connected synthetic prescriptions, clinical alerts, or PGx examples.
 
 ### P1 (High — user will notice)
-- Complete real-source toggle/positive PGx regression against an isolated clinical database, including duplicate prevention (existing real-data workflow, not required for sample interactions).
+- Complete successful real-alert fetch/sync/mutations and positive PGx regression against an isolated clinical database, including duplicate prevention. Source toggle, safe real prescription fetch, real-alert error states, and sample-state preservation are now verified.
 - Patient profile self-edit: DOB, blood group, city from patient's own dashboard
 - Alert re-creation on data change (new prescription after dismiss)
 

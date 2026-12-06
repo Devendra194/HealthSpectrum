@@ -8,6 +8,7 @@ import PatientProfile from "@/pages/doctor/PatientProfile";
 import PrescriptionsPage from "@/pages/doctor/PrescriptionsPage";
 import ClinicalAlertsPage from "@/pages/doctor/ClinicalAlertsPage";
 import PgxRiskQueuePage from "@/pages/doctor/PgxRiskQueuePage";
+import { ClinicalSamplesProvider } from "@/pages/doctor/samples/ClinicalSamplesProvider";
 import PatientDashboard from "@/pages/patient/PatientDashboard";
 import { AiAssistantPage, HumanBodyPage } from "@/pages/patient/PatientExtras";
 import SectionPage from "@/pages/SectionPage";
@@ -35,7 +36,7 @@ export default function App() {
         path="/doctor"
         element={
           <ProtectedRoute role="doctor">
-            <AppShell role="doctor" />
+            <ClinicalSamplesProvider><AppShell role="doctor" /></ClinicalSamplesProvider>
           </ProtectedRoute>
         }
       >
