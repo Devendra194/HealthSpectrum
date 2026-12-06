@@ -1,0 +1,33 @@
+{
+  "summary": "Frontend-only PGx synthetic-example regression: 11/11 executed test groups pass after correcting one test-selector collision. Real authentication and refresh used; no auth/API mocks, route interception, app-code edits, or real clinical mutations. Synthetic dataset is INTENTIONALLY MOCKED UI-only data. Real-source switching was not executed because its existing GET auto-syncs clinical records.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/tests/pgx_synthetic_browser.py",
+    "/app/test_reports/pgx_synthetic_results.json"
+  ],
+  "action_items": [
+    "No feature fixes identified in executed sample-only flows.",
+    "Complete requested real-source toggle/API/state-preservation checks only against a disposable clinical database or after confirming auto-sync cannot change real records. No live review, dismiss, or sync should be exercised on user records."
+  ],
+  "critical_code_review_comments": [
+    "Sample query is disabled by enabled: !synthetic; local review/dismiss/reset paths return before real API calls. Network monitoring confirmed zero /api/alerts requests, zero clinical mutation requests, and zero sample identifiers submitted in URLs/bodies across tested interactions and reload.",
+    "Safety limitation, not a newly introduced defect: backend/routers/alerts.py:259 calls _sync_alerts on GET /alerts/pgx-queue. _sync_alerts can insert and commit clinical alerts (lines 189-192); therefore even opening Real patients cannot be treated as read-only testing.",
+    "Source-switch state preservation/draft clearing is supported by code inspection but was NOT verified by browser. SPA leave-and-return reset was also not separately executed; hard reload reset was verified."
+  ],
+  "updated_files": [
+    "/app/tests/pgx_synthetic_browser.py",
+    "/app/test_reports/pgx_synthetic_results.json",
+    "/app/test_reports/iteration_4.json"
+  ],
+  "success_rate": {
+    "backend": "N/A — frontend-only scope; no backend tests run",
+    "frontend": "100% of executed checks (11/11 groups); requested real-source workflow remains unverified"
+  },
+  "test_credentials": "Existing doctor credentials read from /app/memory/test_credentials.md; no accounts created or modified.",
+  "seed_data_creation": "None. TEST_ review notes were applied only to in-memory synthetic samples and removed by reset/reload.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Verified 8 default samples, synthetic safety banner/IDs, expected rule labels, no patient-profile links, critical badge=4, case-insensitive searches across all four fields and unknown empty state, severity counts 4/3/1 and combined filters, cancel, review sample01 with trimmed saved note and active count reduction, dismiss sample02 with dismissed filter/note, three repeated resets clearing filters/notes plus pending form, hard reload pristine reset, no duplicate queue testids, and responsive controls/page widths at 320/768/1024/1440. No page exceptions or feature console errors. Console contains expected /api/auth/me 401 during reload followed by successful real refresh and restored session; not a PGx feature failure. Initial reset test incorrectly matched pgx-status-filter as a ninth status element; narrowed selector to pgx-status-sample-pgx- and rerun passed. Full network evidence is saved in pgx_synthetic_results.json. Public preview was sourced from backend .env FRONTEND_URL because frontend .env is absent. App files were not modified.",
+  "rca_of_issue": "No feature defect reproduced. The only failed assertion was test code: [data-testid^='pgx-status-'] also selected the status dropdown. Correcting the test-only selector produced 11/11 passing groups. Real-mode coverage gap is due to pre-existing GET auto-sync write semantics, not missing credentials or a mocked backend."
+}

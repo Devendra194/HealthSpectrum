@@ -10,6 +10,7 @@ Build a fully functional QHS (Quick Health Spectrum) platform for genomics-infor
 - Medicine compatibility checker: gene-drug + allergy-drug cross-reactivity
 - Real clinical alerts generated from allergy/PGx screening — reviewable, dismissible
 - PGx Risk Queue showing active gene-drug interactions per patient
+- Latest request (2026-12-06): fill the PGx Risk Queue with synthetic data; user selected interactive examples isolated from real records.
 - Prescriptions module with Rx numbers, dates, refills, status
 - Audit logs recording every clinical action
 - Never automatically prescribe or adjust doses
@@ -92,6 +93,19 @@ Build a fully functional QHS (Quick Health Spectrum) platform for genomics-infor
 - **Audit Logs**: Real entries from alert review/dismiss actions + existing auth events
 - **Shared drug_utils.py**: `same_family()` and `variants_overlap()` used by both compatibility checker and alert sync
 
+### Phase 5 — Interactive synthetic PGx examples (complete 2026-12-06)
+- User request: “for PGx Risk Queue fill sentactic data”. Approved choice: **Interactive examples**, with review/dismiss actions that do not change real records.
+- `/doctor/pgx-risk-queue` now initially displays 8 clearly labeled fictional examples: 4 critical, 3 warning, 1 informational. Example gene/drug associations and severity mappings reference existing QHS seeded rules; they are not newly validated clinical guidance.
+- Preserved the existing queue table and styling. Added Synthetic examples / Real patients source controls, source references, status filtering, and Reset examples.
+- Search supports patient name, health ID, gene, and medication; severity/status filters combine. Sample reviews/dismissals support optional notes, visible saved notes, cancel, and reviewed/dismissed views.
+- **MOCKED/UI-only**: sample data and review state exist only in page memory. Leaving/reloading resets them; source toggling within the page retains sample state. Reset restores the original 8 entries and clears filters/drafts.
+- Synthetic mode disables the live queue query, and sample actions return before any sync/review/dismiss API calls. No sample patients, prescriptions, clinical alerts, or audit entries are inserted. Sample names are not linked to real patient profiles. No backend/authentication/database changes.
+- Existing real-patient API and profile navigation remain available through the Real patients source. Source changes clear pending notes/review targets; real sync/review also invalidate the clinical-alerts query.
+- Files: `frontend/src/pages/doctor/PgxRiskQueuePage.tsx`, `PgxQueueRows.tsx`, `pgxQueueSamples.ts`.
+- Verification: TypeScript check and targeted lint passed; authenticated external preview smoke check showed all 8 rows. `/app/test_reports/iteration_4.json`: **11/11 executed frontend test groups passed**, including notes/review/dismiss/cancel/reset/reload, searches/filters, unique test IDs, and responsive widths 320/768/1024/1440 (table-local scrolling allowed). Network checks confirmed zero alert requests, clinical mutations, or sample IDs submitted during synthetic-only actions.
+- Coverage limitation: real-source switching/live API flow was not browser-tested because existing GET `/api/alerts/pgx-queue` auto-syncs and can write alerts. Source-switch draft clearing/state preservation were source-inspected only. SPA leave/return reset not separately browser-tested; full reload reset passed. No application changes by testing agent.
+- Test credentials unchanged; reuse `/app/memory/test_credentials.md`.
+
 ## Data Models
 
 ### Prescription
@@ -114,11 +128,16 @@ pair_number, gene, medication, high_risk_marker, clinical_impact, alert_action, 
 
 ## Prioritized Backlog
 
+### P0
+- No blocking issues found in the requested synthetic-example feature.
+
 ### P1 (High — user will notice)
+- Complete real-source toggle/positive PGx regression against an isolated clinical database, including duplicate prevention (existing real-data workflow, not required for sample interactions).
 - Patient profile self-edit: DOB, blood group, city from patient's own dashboard
 - Alert re-creation on data change (new prescription after dismiss)
 
 ### P2 (Nice to have)
+- Optional enhancement: isolated synthetic patient detail previews (not real profile links).
 - Medicine schedule / adherence tracking
 - Appointment system
 - Prescription refill dispensing workflow

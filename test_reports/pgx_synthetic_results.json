@@ -1,0 +1,1221 @@
+{
+  "results": [
+    {
+      "name": "default labels, rules, 8 rows, 4 critical and no sample profile links",
+      "passed": true
+    },
+    {
+      "name": "case-insensitive patient, gene, medication, health-ID and empty search",
+      "passed": true
+    },
+    {
+      "name": "severity 4/3/1 and combined search/status/severity filters",
+      "passed": true
+    },
+    {
+      "name": "cancel changes nothing and clears draft",
+      "passed": true
+    },
+    {
+      "name": "review sample01 persists note, reduces active count and filters correctly",
+      "passed": true
+    },
+    {
+      "name": "dismiss sample02 hides default row and exposes saved dismissal note",
+      "passed": true
+    },
+    {
+      "name": "repeated resets clear notes, filters and pending review without duplicates",
+      "passed": true
+    },
+    {
+      "name": "reload restores pristine samples using real session refresh",
+      "passed": true
+    },
+    {
+      "name": "responsive 320/768/1024/1440 no overflow, overlapping controls, or input blockage",
+      "passed": true
+    },
+    {
+      "name": "changed queue has no duplicate testids",
+      "passed": true
+    },
+    {
+      "name": "network isolation: zero alert APIs, clinical writes, sample IDs submitted or page errors",
+      "passed": true
+    }
+  ],
+  "network_requests": [
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/doctor/pgx-risk-queue",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/@vite/client",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/__emergent_overlay__/recorder.js",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/main.tsx?t=1796571027748",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/@react-refresh",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/react.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/react-dom_client.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@tanstack_react-query.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/react-router-dom.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/index.css?t=1796571027748",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/App.tsx?t=1796571027748",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/sonner.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/queryClient.ts",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/vite/dist/client/env.mjs",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/rolldown-runtime-B-1-B7_t.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/sonner.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/lucide-react.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/Login.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/Register.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/PasswordRecovery.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/DoctorDashboard.tsx?t=1796566955265",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/DoctorPatientsList.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/PatientProfile.tsx?t=1796570335536",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/PrescriptionsPage.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/ClinicalAlertsPage.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/PgxRiskQueuePage.tsx?t=1796571027748",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/patient/PatientDashboard.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/patient/PatientExtras.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/SectionPage.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/AccountPage.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/ProtectedRoute.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/AppShell.tsx?t=1796568812986",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/admin/AdminLogin.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/admin/AdminDashboard.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/admin/ManageAccounts.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/admin/DoctorVerification.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/admin/AuditLogs.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/admin/AdminSettings.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/react_jsx-runtime.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/__emergent_overlay__/health?client=1",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/lucide-react-upstream.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@icons-pack_react-simple-icons.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/react-dom.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/table.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/badge.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/DashBits.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/api.ts?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/utils.ts",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/pgxQueueSamples.ts",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/PgxQueueRows.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/motion_react.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/recharts.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/admin.ts",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/auth.ts?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/dropdown-menu.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/sheet.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/Logo.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/session.ts?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/input.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/FormBits.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/select.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/dialog.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/AdminBits.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/checkbox.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/label.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/AuthBrandPanel.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/RoleToggle.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/tabs.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_merge-props.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_use-render.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/class-variance-authority.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/clsx.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/tailwind-merge.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/recharts-upstream.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_dialog.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/button.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_menu.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_checkbox.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_select.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/textarea.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_tabs.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useRenderElement-BiX6Dyza.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/merge-props-B1zstas5.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_input.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_button.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useButton-DFSPkxH_.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/shadowDom-BbNDe3Dh.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/createBaseUIEventDetails-BNfSv2gm.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useTransitionStatus-CDr8WmsC.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useOpenInteractionType-fml9RCjU.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/inertValue-J_gNalGy.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/store-DgHEBjVg.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useIsoLayoutEffect-DrOR77jl.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useControlled-CXMaCmX-.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useValueChanged-Bmjcvk0Q.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/LabelableContext-eEnEuTbp.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/usePopupViewport-9tQdVQKu.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/DirectionContext-O998dM5m.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/usePreviousValue-D_tVHlXk.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/Separator-Cw4HdUXQ.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/isElementDisabled-T2-7pWM4.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useCompositeItem-o3_Mt2wQ.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useLabelableId-_zFazLnK.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/CSPContext-2kkkbtPN.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/shim-DO6Qh8OF.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/getCssDimensions-BWmXQylD.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/with-selector-j4a9dY5e.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/react-is.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/cdn-cgi/rum?",
+      "body": "{\"startTime\":1796571157378,\"pageloadId\":\"9cbf3e3d-a901-434b-a7fa-d3f73743f7cc\",\"eventType\":1,\"nt\":\"navigate\",\"location\":\"https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/doctor/pgx-risk-queue\",\"versions\":{\"fl\":\"2024.11.0\",\"js\":\"2026.10.1\",\"timings\":2},\"bi\":{\"be\":\"Blink\",\"bev\":\"156\",\"bv\":\"156\"},\"memory\":{\"totalJSHeapSize\":91700000,\"usedJSHeapSize\":86400000,\"jsHeapSizeLimit\":3760000000},\"firstPaint\":0,\"firstContentfulPaint\":0,\"timingsV2\":{\"nextHopProtocol\":\"h2\",\"domainLookupStart\":6,\"domainLookupEnd\":6,\"connectStart\":6,\"connectEnd\":6,\"secureConnectionStart\":6,\"requestStart\":6,\"responseStart\":86,\"responseEnd\":86,\"domInteractive\":101,\"domComplete\":1944,\"loadEventStart\":1945,\"loadEventEnd\":1945,\"finalResponseHeadersStart\":86,\"firstInterimResponseStart\":0,\"transferSize\":26114,\"decodedBodySize\":81699},\"siteToken\":\"7f7b0fd8732c4326aae4b9d58d5c514a\",\"st\":2}"
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/auth/me",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/auth/refresh",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/auth/me",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/doctor/overview?range=30d",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/doctor/pgx-risk-queue",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/@vite/client",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/__emergent_overlay__/recorder.js",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/main.tsx?t=1796571027748",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/@react-refresh",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/react.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/react-dom_client.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@tanstack_react-query.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/react-router-dom.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/index.css?t=1796571027748",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/App.tsx?t=1796571027748",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/sonner.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/queryClient.ts",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/vite/dist/client/env.mjs",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/sonner.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/lucide-react.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/rolldown-runtime-B-1-B7_t.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/Login.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/Register.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/PasswordRecovery.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/DoctorDashboard.tsx?t=1796566955265",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/DoctorPatientsList.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/PatientProfile.tsx?t=1796570335536",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/PrescriptionsPage.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/ClinicalAlertsPage.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/PgxRiskQueuePage.tsx?t=1796571027748",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/patient/PatientDashboard.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/patient/PatientExtras.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/SectionPage.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/AccountPage.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/ProtectedRoute.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/AppShell.tsx?t=1796568812986",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/admin/AdminLogin.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/admin/AdminDashboard.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/admin/ManageAccounts.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/admin/DoctorVerification.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/admin/AuditLogs.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/admin/AdminSettings.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/__emergent_overlay__/health?client=1",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/react_jsx-runtime.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/lucide-react-upstream.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@icons-pack_react-simple-icons.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/table.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/badge.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/DashBits.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/api.ts?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/utils.ts",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/motion_react.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/recharts.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/sheet.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/auth.ts?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/dialog.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/pgxQueueSamples.ts",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/pages/doctor/PgxQueueRows.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/dropdown-menu.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/Logo.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/session.ts?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/AdminBits.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/lib/admin.ts",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/input.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/select.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/react-dom.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/FormBits.tsx?t=1796566892505",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/checkbox.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/label.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/AuthBrandPanel.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/qhs/RoleToggle.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/tabs.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_merge-props.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_use-render.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/class-variance-authority.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/clsx.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/tailwind-merge.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_dialog.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/button.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_select.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_tabs.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useRenderElement-BiX6Dyza.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_checkbox.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/recharts-upstream.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_menu.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_input.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/src/components/ui/textarea.tsx",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/merge-props-B1zstas5.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useIsoLayoutEffect-DrOR77jl.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useButton-DFSPkxH_.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useControlled-CXMaCmX-.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useValueChanged-Bmjcvk0Q.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/LabelableContext-eEnEuTbp.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/createBaseUIEventDetails-BNfSv2gm.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useTransitionStatus-CDr8WmsC.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/@base-ui_react_button.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/shadowDom-BbNDe3Dh.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useOpenInteractionType-fml9RCjU.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/inertValue-J_gNalGy.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/store-DgHEBjVg.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/DirectionContext-O998dM5m.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/shim-DO6Qh8OF.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/isElementDisabled-T2-7pWM4.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useCompositeItem-o3_Mt2wQ.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/getCssDimensions-BWmXQylD.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/CSPContext-2kkkbtPN.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/usePreviousValue-D_tVHlXk.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/Separator-Cw4HdUXQ.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/useLabelableId-_zFazLnK.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/usePopupViewport-9tQdVQKu.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/with-selector-j4a9dY5e.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/.vite/deps/react-is.js?v=3afad235",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/cdn-cgi/rum?",
+      "body": "{\"startTime\":1796571160972,\"pageloadId\":\"29649db4-4241-45b7-a58e-15eb28f241d8\",\"eventType\":1,\"nt\":\"reload\",\"location\":\"https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/doctor/pgx-risk-queue\",\"versions\":{\"fl\":\"2024.11.0\",\"js\":\"2026.10.1\",\"timings\":2},\"bi\":{\"be\":\"Blink\",\"bev\":\"156\",\"bv\":\"156\"},\"memory\":{\"totalJSHeapSize\":91700000,\"usedJSHeapSize\":86400000,\"jsHeapSizeLimit\":3760000000},\"firstPaint\":0,\"firstContentfulPaint\":0,\"timingsV2\":{\"nextHopProtocol\":\"h2\",\"domainLookupStart\":1,\"domainLookupEnd\":1,\"connectStart\":1,\"connectEnd\":1,\"secureConnectionStart\":1,\"requestStart\":2,\"responseStart\":81,\"responseEnd\":82,\"domInteractive\":93,\"domComplete\":1824,\"loadEventStart\":1824,\"loadEventEnd\":1824,\"finalResponseHeadersStart\":81,\"firstInterimResponseStart\":0,\"transferSize\":26114,\"decodedBodySize\":81699},\"siteToken\":\"7f7b0fd8732c4326aae4b9d58d5c514a\",\"st\":2}"
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/auth/me",
+      "body": null
+    },
+    {
+      "method": "POST",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/auth/refresh",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/auth/me",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/api/doctor/overview?range=30d",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
+      "body": null
+    },
+    {
+      "method": "GET",
+      "url": "https://bdb25c83-6fb1-46ad-aa70-52a42a18db0d.preview.emergentagent.com/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2",
+      "body": null
+    }
+  ],
+  "page_errors": []
+}
