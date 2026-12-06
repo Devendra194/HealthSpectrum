@@ -31,6 +31,7 @@ class PrescriptionUpdate(BaseModel):
     end_date: date | None = None
     notes: str | None = None
     refills_remaining: int | None = None
+    schedule_times: list[str] | None = None
 
 
 class PrescriptionOut(BaseModel):

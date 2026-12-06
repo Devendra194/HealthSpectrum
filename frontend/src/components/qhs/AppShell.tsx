@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { ReminderBanner } from "@/components/qhs/ReminderBanner";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
@@ -317,6 +318,7 @@ export default function AppShell({ role }: { role: AnyRole }) {
         </header>
 
         <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 lg:p-8">
+          {role === "patient" && <ReminderBanner />}
           <Outlet />
         </main>
       </div>

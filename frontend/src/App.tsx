@@ -11,6 +11,9 @@ import PgxRiskQueuePage from "@/pages/doctor/PgxRiskQueuePage";
 import { ClinicalSamplesProvider } from "@/pages/doctor/samples/ClinicalSamplesProvider";
 import PatientDashboard from "@/pages/patient/PatientDashboard";
 import { AiAssistantPage, HumanBodyPage } from "@/pages/patient/PatientExtras";
+import PatientMedicineSchedule from "@/pages/patient/PatientMedicineSchedule";
+import { MyAllergies, MyGeneticReport, MyPrescriptions } from "@/pages/patient/PatientRecords";
+import DoctorMedicineSchedule from "@/pages/doctor/DoctorMedicineSchedule";
 import SectionPage from "@/pages/SectionPage";
 import AccountPage from "@/pages/AccountPage";
 import ProtectedRoute from "@/components/qhs/ProtectedRoute";
@@ -48,6 +51,7 @@ export default function App() {
         <Route path="prescriptions" element={<PrescriptionsPage />} />
         <Route path="clinical-alerts" element={<ClinicalAlertsPage />} />
         <Route path="pgx-risk-queue" element={<PgxRiskQueuePage />} />
+        <Route path="medicine-schedule" element={<DoctorMedicineSchedule />} />
         <Route path=":section" element={<SectionPage role="doctor" />} />
       </Route>
 
@@ -65,6 +69,10 @@ export default function App() {
         <Route path="settings" element={<AccountPage role="patient" mode="settings" />} />
         <Route path="ai-assistant" element={<AiAssistantPage />} />
         <Route path="human-body" element={<HumanBodyPage />} />
+        <Route path="medicine-schedule" element={<PatientMedicineSchedule />} />
+        <Route path="genetic-report" element={<MyGeneticReport />} />
+        <Route path="allergies" element={<MyAllergies />} />
+        <Route path="prescriptions" element={<MyPrescriptions />} />
         <Route path=":section" element={<SectionPage role="patient" />} />
       </Route>
 

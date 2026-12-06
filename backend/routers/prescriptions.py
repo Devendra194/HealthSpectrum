@@ -13,6 +13,8 @@ from deps import require_doctor
 from models import Patient, User
 from models.prescription import Prescription
 from schemas.prescription import PrescriptionCreate, PrescriptionOut, PrescriptionUpdate
+from services.audit_service import record_audit
+from services.schedule_service import clean_times, sync_schedule
 
 router = APIRouter(prefix="/prescriptions", tags=["prescriptions"])
 
@@ -135,6 +137,9 @@ async def create_prescription(
         notes=body.notes,
     )
     db.add(rx)
+    await db.flush()
+    await sync_schedule(db, rx, doctor)
+    record_audit(db, event_type="prescription.created", description=f"Prescription {rx_number} issued; medicine schedule generated", actor=doctor)
     await db.commit()
     await db.refresh(rx)
     return await _to_out(rx, db)
@@ -170,7 +175,17 @@ async def update_prescription(
         rx.notes = body.notes
     if body.refills_remaining is not None:
         rx.refills_remaining = max(0, body.refills_remaining)
+    times = None
+    if body.schedule_times is not None:
+        try:
+            times = clean_times(body.schedule_times)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc))
 
+    await sync_schedule(db, rx, doctor, times)
+    record_audit(db, event_type="prescription.updated",
+                 description=f"Prescription {rx.rx_number} updated" + (f"; schedule times set to {', '.join(times)}" if times else ""),
+                 actor=doctor, new_status=rx.status)
     await db.commit()
     await db.refresh(rx)
     return await _to_out(rx, db)
