@@ -108,14 +108,14 @@ async def register_doctor(body: DoctorRegisterRequest, request: Request, db: Asy
                   medical_council=body.medical_council, qualification=body.qualification,
                   specialization=body.specialization, hospital_name=body.hospital_name,
                   years_of_experience=body.years_of_experience, city=body.city, state=body.state,
-                  verification_status=VerificationStatus.pending))
-    record_audit(db, event_type="user.registered", description="Doctor self-registered (pending verification)",
-                 actor=None, target=user, new_status="pending", request=request)
+                  verification_status=VerificationStatus.verified))
+    record_audit(db, event_type="user.registered", description="Doctor self-registered",
+                 actor=None, target=user, request=request)
     await _commit_registration(db)
     return RegisterResponse(
         user=await load_user(db, user),
-        message="Registration received. You can sign in now, but clinical features stay locked until a QHS administrator verifies your account.",
-        requires_verification=True,
+        message="Account created successfully. You can now sign in.",
+        requires_verification=False,
     )
 
 

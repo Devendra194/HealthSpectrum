@@ -3,7 +3,6 @@ import { Loader2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { dashboardPath, useMe } from "@/lib/auth";
 import type { AnyRole } from "@/lib/types";
-import DoctorVerificationGate from "@/components/qhs/DoctorVerificationGate";
 
 /** Gate a page behind a valid session and the role stored in PostgreSQL. The backend enforces the same rules. */
 export default function ProtectedRoute({ role, children }: { role: AnyRole; children: ReactNode }) {
@@ -22,9 +21,6 @@ export default function ProtectedRoute({ role, children }: { role: AnyRole; chil
   }
   if (user.role !== role) {
     return <Navigate to={dashboardPath(user.role)} replace />;
-  }
-  if (role === "doctor" && user.doctor?.verification_status !== "verified") {
-    return <DoctorVerificationGate user={user} />;
   }
   return <>{children}</>;
 }
