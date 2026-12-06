@@ -1,0 +1,219 @@
+{
+  "theme": "light",
+  "project_context": {
+    "app_name": "Quick Health Spectrum (QHS)",
+    "app_type": "saas_app",
+    "industry": "Healthcare & Precision Genomics SaaS",
+    "locale": "en-IN",
+    "target_roles": ["Doctor", "Patient"],
+    "key_routes": [
+      "/login",
+      "/register",
+      "/forgot-password",
+      "/reset-password",
+      "/doctor/dashboard",
+      "/patient/dashboard",
+      "/doctor/pending-approval"
+    ]
+  },
+  "colors": {
+    "palette": {
+      "navy": "#102A43",
+      "deep_navy": "#0B1F33",
+      "teal": "#087E8B",
+      "teal_hover": "#066570",
+      "light_teal": "#E6F4F4",
+      "bg_slate": "#F4F7FA",
+      "white": "#FFFFFF",
+      "border_soft": "#D9E2EC",
+      "text_main": "#102A43",
+      "text_muted": "#486581",
+      "warning_amber": "#D97706",
+      "warning_bg": "#FEF3C7",
+      "success_green": "#0D9488",
+      "success_bg": "#CCFBF1",
+      "error_red": "#E12D39",
+      "error_bg": "#FEE2E2"
+    },
+    "surfaces": [
+      {
+        "name": "page",
+        "kind": "solid",
+        "bg": "#F4F7FA",
+        "on_bg": "#102A43",
+        "on_bg_muted": "#486581",
+        "roles": {
+          "link": "#087E8B",
+          "error": "#E12D39",
+          "success": "#0D9488"
+        }
+      },
+      {
+        "name": "panel",
+        "kind": "solid",
+        "bg": "#FFFFFF",
+        "on_bg": "#102A43",
+        "on_bg_muted": "#486581",
+        "roles": {
+          "link": "#087E8B",
+          "error": "#E12D39",
+          "success": "#0D9488"
+        }
+      },
+      {
+        "name": "auth_branding_pane",
+        "kind": "solid",
+        "bg": "#0B1F33",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#9FB3C8",
+        "roles": {
+          "link": "#38BEC9",
+          "error": "#FEB2B2",
+          "success": "#4FD1C5"
+        }
+      },
+      {
+        "name": "light_teal_pill",
+        "kind": "solid",
+        "bg": "#E6F4F4",
+        "on_bg": "#087E8B",
+        "on_bg_muted": "#102A43"
+      },
+      {
+        "name": "warning_badge",
+        "kind": "solid",
+        "bg": "#FEF3C7",
+        "on_bg": "#92400E",
+        "on_bg_muted": "#B45309"
+      },
+      {
+        "name": "inverse",
+        "kind": "solid",
+        "bg": "#102A43",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#9FB3C8"
+      },
+      {
+        "name": "hero",
+        "kind": "image",
+        "contrast_against": "#08131E",
+        "guarantee": "scrim: linear-gradient(180deg, rgba(11,31,51,0.88) 0%, rgba(16,42,67,0.92) 100%)",
+        "on_bg": "#FFFFFF",
+        "on_bg_muted": "#BCCCDC",
+        "roles": {
+          "link": "#4FD1C5",
+          "error": "#FFA4A4",
+          "success": "#6EE7B7"
+        }
+      }
+    ],
+    "accent": "#087E8B",
+    "on_accent": "#FFFFFF"
+  },
+  "typography": {
+    "font_heading": "'Manrope Variable', sans-serif",
+    "font_body": "'Inter Variable', sans-serif",
+    "import_statement": "@import \"@fontsource-variable/manrope\";\n@import \"@fontsource-variable/inter\";",
+    "scale_px": {
+      "display": 56,
+      "h1": 44,
+      "h2": 32,
+      "h3": 24,
+      "h4": 20,
+      "body": 16,
+      "caption": 14
+    },
+    "hierarchy_rules": {
+      "display": "text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight text-[#102A43] dark:text-white leading-[1.1]",
+      "h1": "text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-[#102A43] leading-tight",
+      "h2": "text-2xl sm:text-3xl font-semibold tracking-tight text-[#102A43] leading-snug",
+      "h3": "text-xl sm:text-2xl font-semibold text-[#102A43]",
+      "h4": "text-lg sm:text-xl font-medium text-[#102A43]",
+      "body": "text-base font-normal text-[#486581] leading-relaxed",
+      "caption": "text-sm font-medium text-[#627D98]"
+    }
+  },
+  "entry_surfaces": {
+    "/": "split hero — brand positioning + role gateway left, precision genetics illustration right",
+    "/login": "split-screen auth — deep navy branding with genetics helix visual left, white card form with Doctor/Patient role toggle right",
+    "/register": "split-screen auth — healthcare compliance & trust metrics panel left, multi-field registration form with Doctor/Patient toggle right",
+    "/forgot-password": "centered card layout — clean healthcare white container with QHS logo, email input and instant toast feedback",
+    "/reset-password": "centered card layout — secure token-verified password reset container with inline strength indicator and validation"
+  },
+  "layouts": {
+    "auth_split_screen": {
+      "structure": "min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F4F7FA]",
+      "left_brand_panel": "hidden lg:flex lg:col-span-5 xl:col-span-5 bg-[#0B1F33] text-white p-10 xl:p-14 flex-col justify-between relative overflow-hidden",
+      "right_form_panel": "col-span-1 lg:col-span-7 xl:col-span-7 flex items-center justify-center p-6 sm:p-10 lg:p-16 bg-[#F4F7FA]",
+      "form_container": "w-full max-w-[520px] bg-white rounded-2xl shadow-xl shadow-[#102A43]/5 border border-[#D9E2EC] p-8 sm:p-10"
+    },
+    "dashboard_shell": {
+      "structure": "min-h-screen bg-[#F4F7FA] flex flex-col",
+      "header": "sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-[#D9E2EC] px-6 py-3.5 flex items-center justify-between",
+      "main_content": "flex-1 max-w-7xl w-full mx-auto p-6 sm:p-8 space-y-8",
+      "bento_grid": "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
+    }
+  },
+  "component_specifications": {
+    "role_selector_tab": {
+      "description": "Pill-based high-contrast role switcher between 'Doctor / Healthcare Provider' and 'Patient / Individual'",
+      "active_classes": "bg-[#087E8B] text-white shadow-md shadow-[#087E8B]/20 font-semibold",
+      "inactive_classes": "bg-[#F4F7FA] text-[#486581] hover:text-[#102A43] hover:bg-[#E6F4F4]/70 font-medium"
+    },
+    "input_fields": {
+      "base": "h-11 rounded-lg border border-[#D9E2EC] bg-white px-3.5 text-base text-[#102A43] placeholder:text-[#9FB3C8] focus:border-[#087E8B] focus:ring-2 focus:ring-[#087E8B]/20 transition-all",
+      "error": "border-[#E12D39] text-[#E12D39] focus:ring-[#E12D39]/20"
+    },
+    "primary_button": {
+      "classes": "h-11 px-6 rounded-lg bg-[#087E8B] hover:bg-[#066570] text-white font-semibold text-base shadow-sm hover:shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+    },
+    "module_card_coming_soon": {
+      "classes": "relative bg-white rounded-xl border border-[#D9E2EC] p-6 shadow-sm hover:shadow-md transition-all duration-200 overflow-hidden flex flex-col justify-between group",
+      "badge": "bg-[#E6F4F4] text-[#087E8B] border border-[#087E8B]/20 text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider"
+    },
+    "pending_approval_notice": {
+      "classes": "p-4 rounded-xl bg-[#FEF3C7] border border-[#F59E0B]/30 text-[#92400E] flex items-start gap-3"
+    }
+  },
+  "image_urls": {
+    "genetics_dna_visual": {
+      "url": "https://images.unsplash.com/photo-1637929476734-bd7f5f78e40a?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzB8MHwxfHNlYXJjaHwzfHxtZWRpY2FsJTIwZG5hJTIwZ2VuZXRpY3MlMjBsYWJvcmF0b3J5fGVufDB8fHx8MTc5NjU0NTYzNnww&ixlib=rb-4.1.0&q=85",
+      "description": "3D DNA double helix structure with glowing bio-digital particles on deep navy background",
+      "usage": "Split-screen auth left panel backdrop and hero genetics illustration"
+    },
+    "laboratory_research": {
+      "url": "https://images.unsplash.com/photo-1602052577122-f73b9710adba?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1NzB8MHwxfHNlYXJjaHw0fHxtZWRpY2FsJTIwZG5hJTIwZ2VuZXRpY3MlMjBsYWJvcmF0b3J5fGVufDB8fHx8MTc5NjU0NTYzNnww&ixlib=rb-4.1.0&q=85",
+      "description": "Clinical genomics workstation with high precision diagnostics equipment",
+      "usage": "Doctor dashboard genetic analysis module card teaser"
+    },
+    "clinical_team": {
+      "url": "https://images.unsplash.com/photo-1550831107-1553da8c8464?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2NzV8MHwxfHNlYXJjaHwzfHxkb2N0b3IlMjBtZWRpY2FsJTIwdGVjaG5vbG9neSUyMGhlYWx0aGNhcmV8ZW58MHx8fHwxNzk2NTQ1NjM2fDA&ixlib=rb-4.1.0&q=85",
+      "description": "Surgical and healthcare specialist utilizing precision medical technology",
+      "usage": "Clinical Decision Support feature card"
+    }
+  },
+  "motion_and_interactions": {
+    "page_transitions": "Fade-in and subtle slide-up (duration: 0.25s, ease: easeOut)",
+    "role_tab_switch": "Smooth layout animation using motion/react with spring physics (stiffness: 400, damping: 30)",
+    "password_toggle": "Smooth eye icon transition with active state focus ring",
+    "form_validation": "Instant inline error prompt on blur or submit with accessible red outline and error message icon",
+    "hover_lift": "Cards and interactive tiles lift by -2px with box-shadow expansion"
+  },
+  "accessibility": {
+    "apca_contrast": "All text elements meet minimum 4.5:1 ratio; Navy #102A43 on White #FFFFFF is 13.8:1; Teal #087E8B on White is 4.7:1; Teal on #E6F4F4 is 4.6:1",
+    "test_attributes": "All interactive elements (buttons, inputs, tabs, checkboxes, links) MUST have data-testid attributes (e.g. data-testid='login-role-doctor', data-testid='login-submit-btn', data-testid='input-email', data-testid='input-password', data-testid='toggle-show-password')",
+    "screen_readers": "Aria labels on password toggle buttons, role selection tabs (role='tablist', role='tab', aria-selected), alert badges for pending approval status",
+    "keyboard_nav": "Full tab index support on role selection, inputs, terms checkbox, and modal triggers"
+  },
+  "instructions_to_main_agent": [
+    "Configure /app/frontend/src/index.css with Manrope heading font and Inter body font using @fontsource-variable/manrope and @fontsource-variable/inter.",
+    "Implement split-screen Login page at `/login` with QHS logo, genetics art on left, role selector (Doctor/Patient), email/password fields with show/hide password, remember me, forgot password link, and register account link.",
+    "Implement comprehensive Registration page at `/register` with full name, email, phone, password, confirm password, role selection (Doctor/Patient), terms checkbox, and inline validation.",
+    "Doctor registration MUST set status to 'pending_approval'. If a doctor attempts to log in while pending, show an informative Amber alert explaining their account is undergoing clinical verification.",
+    "Include a simulated 'Approve Doctor' toggle or admin quick-test helper button in development mode so testers can easily test both pending and approved doctor states.",
+    "Implement Forgot Password (`/forgot-password`) and Reset Password (`/reset-password`) with realistic token simulation and feedback toasts via sonner.",
+    "Implement protected role-based Dashboard shell for Doctor (`/doctor/dashboard`) and Patient (`/patient/dashboard`) showing user name, avatar, role badge, quick stats, and upcoming module cards (Patient Management, Genetic Analysis, Prescriptions, Medicine Reminders, Clinical Decision Support) clearly tagged 'Coming Soon'.",
+    "Provide a clean Logout button in the header that invokes endSession() and redirects to /login with toast notification.",
+    "Ensure all tests can easily identify interactive targets via kebab-case `data-testid` attributes."
+  ]
+}
