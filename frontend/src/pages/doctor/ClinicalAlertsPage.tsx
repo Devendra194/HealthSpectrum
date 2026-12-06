@@ -68,7 +68,7 @@ export default function ClinicalAlertsPage() {
         <div className="mt-1 flex flex-wrap items-center gap-2">
           {critCount > 0 && <Badge data-testid="alerts-critical-count" className="bg-red-100 text-red-700 border border-red-300 text-xs">{critCount} critical</Badge>}
           {warnCount > 0 && <Badge data-testid="alerts-warning-count" className="bg-amber-100 text-amber-700 border border-amber-300 text-xs">{warnCount} warning</Badge>}
-          <span data-testid="alerts-result-count" aria-live="polite" className="text-sm text-muted-ink">{filtered.length} {synthetic ? "synthetic " : ""}alert{filtered.length !== 1 ? "s" : ""} shown</span>
+          <span data-testid="alerts-result-count" aria-live="polite" className="text-sm text-muted-ink">{filtered.length} alert{filtered.length !== 1 ? "s" : ""} shown</span>
         </div>
       </div>
       <button onClick={syncNow} disabled={syncing || saving} data-testid="sync-alerts-btn" className="inline-flex items-center gap-2 rounded-lg border border-soft-border bg-white px-4 py-2 text-sm font-semibold text-navy shadow-sm hover:border-teal hover:text-teal disabled:opacity-50">

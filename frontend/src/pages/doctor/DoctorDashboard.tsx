@@ -72,7 +72,7 @@ export function PatientProfileSheet({ patient, onClose }: { patient: PatientRow 
             <SheetHeader>
               <div className="flex items-center gap-2"><DemoBadge /></div>
               <SheetTitle className="font-heading text-xl text-navy">{patient.name}</SheetTitle>
-              <SheetDescription>{patient.patient_id} · synthetic demo profile</SheetDescription>
+              <SheetDescription>{patient.patient_id} · sample profile</SheetDescription>
             </SheetHeader>
             <dl className="grid grid-cols-2 gap-4 px-4 text-sm">
               {[
@@ -166,7 +166,7 @@ export default function DoctorDashboard() {
   const chartData = (data?.registrations ?? []).map((p) => ({ ...p, label: formatDate(p.date).slice(0, 6) }));
 
   const quickActions = [
-    { label: "Add Patient", Icon: UserPlus, testId: "quick-action-add-patient", run: () => { toast.info("Adding patients arrives with the Patient Management module (demo)."); navigate("/doctor/patients"); } },
+    { label: "Add Patient", Icon: UserPlus, testId: "quick-action-add-patient", run: () => navigate("/doctor/patients?add=1") },
     { label: "View Patients", Icon: Users, testId: "quick-action-view-patients", run: () => navigate("/doctor/patients") },
     { label: "Create Prescription", Icon: ClipboardPlus, testId: "quick-action-create-prescription", run: () => { toast.info("e-Prescribing arrives with the Prescriptions module (demo)."); navigate("/doctor/prescriptions"); } },
     { label: "Review Genetic Results", Icon: Dna, testId: "quick-action-review-genetic", run: () => navigate("/doctor/genetic-analysis") },
@@ -193,7 +193,7 @@ export default function DoctorDashboard() {
                 <BadgeCheck className="size-3.5" /> {user?.doctor?.verification_status === "verified" ? "Verified" : user?.doctor?.verification_status}
               </span>
             </div>
-            <p className="mt-3 max-w-xl text-[#BCCCDC]">Here's what's happening across your patient panel today. Patient data below is labelled demo data.</p>
+            <p className="mt-3 max-w-xl text-[#BCCCDC]">Here's what's happening across your patient panel today. Dashboard figures are simulated sample data, not real patients or clinical guidance.</p>
           </div>
           <div className="flex flex-wrap gap-2.5">
             {quickActions.slice(0, 3).map(({ label, Icon, testId, run }) => (

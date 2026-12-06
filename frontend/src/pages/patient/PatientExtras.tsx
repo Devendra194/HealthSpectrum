@@ -50,9 +50,9 @@ export function AiAssistantPage() {
 
 const SYSTEMS: { key: string; label: string; Icon: LucideIcon; x: number; y: number; note: string }[] = [
   { key: "brain", label: "Nervous system", Icon: Brain, x: 50, y: 9, note: "No records linked yet." },
-  { key: "lungs", label: "Respiratory", Icon: Wind, x: 40, y: 30, note: "Allergy: dust mites (demo)." },
-  { key: "heart", label: "Cardiovascular", Icon: Heart, x: 57, y: 31, note: "Lipid panel scheduled (demo)." },
-  { key: "metabolic", label: "Metabolic & endocrine", Icon: Activity, x: 50, y: 45, note: "Linked prescriptions: Metformin, Levothyroxine (demo)." },
+  { key: "lungs", label: "Respiratory", Icon: Wind, x: 40, y: 30, note: "Allergy: dust mites." },
+  { key: "heart", label: "Cardiovascular", Icon: Heart, x: 57, y: 31, note: "Lipid panel scheduled." },
+  { key: "metabolic", label: "Metabolic & endocrine", Icon: Activity, x: 50, y: 45, note: "Linked prescriptions: Metformin, Levothyroxine." },
   { key: "musculoskeletal", label: "Musculoskeletal", Icon: Bone, x: 38, y: 72, note: "No records linked yet." },
 ];
 
@@ -115,7 +115,7 @@ export function HumanBodyPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-xs text-[#829AB1]">Synthetic demo content — not a diagnosis.</p>
+          <p className="mt-5 text-xs text-[#829AB1]">Simulated sample content — not a diagnosis.</p>
         </Panel>
       </div>
     </div>

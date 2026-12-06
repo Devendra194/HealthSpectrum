@@ -118,9 +118,9 @@ async def _sync_alerts(db: AsyncSession, actor_id: uuid.UUID) -> int:
         meds_by_pat[rx.patient_id].append(rx.medication_name)
 
     # 4. Load existing dedup_keys to skip duplicates
-    existing_keys: set[str] = set(
-        (await db.scalars(select(ClinicalAlert.dedup_key))).all()
-    )
+    existing_alerts = {a.dedup_key: a for a in (await db.scalars(select(ClinicalAlert))).all()}
+    existing_keys: set[str] = set(existing_alerts)
+    current_keys: set[str] = set()
 
     new_alerts: list[ClinicalAlert] = []
 
@@ -137,6 +137,7 @@ async def _sync_alerts(db: AsyncSession, actor_id: uuid.UUID) -> int:
             for allergy in allergies:
                 if same_family(med_name, allergy.allergen):
                     key = f"allergy|{pid}|{allergy.allergen.lower().strip()}|{med_lower}"
+                    current_keys.add(key)
                     if key not in existing_keys:
                         severity = _ALLERGY_SEVERITY.get(allergy.severity, "warning")
                         detail = (
@@ -169,6 +170,7 @@ async def _sync_alerts(db: AsyncSession, actor_id: uuid.UUID) -> int:
                     if not variants_overlap(patient_variant, rule.high_risk_marker):
                         continue  # variant doesn't match high-risk marker
                     key = f"pgx|{pid}|{rule.id}"
+                    current_keys.add(key)
                     if key not in existing_keys:
                         severity = _PGX_SEVERITY.get(rule.risk_level, "warning")
                         new_alerts.append(ClinicalAlert(
@@ -186,9 +188,17 @@ async def _sync_alerts(db: AsyncSession, actor_id: uuid.UUID) -> int:
                         ))
                         existing_keys.add(key)
 
+    # Resolve active alerts whose trigger no longer exists; re-open resolved ones that match again.
+    changed = False
+    for key, alert in existing_alerts.items():
+        if alert.status == "active" and key not in current_keys:
+            alert.status, changed = "resolved", True
+        elif alert.status == "resolved" and key in current_keys:
+            alert.status, changed = "active", True
+
     for alert in new_alerts:
         db.add(alert)
-    if new_alerts:
+    if new_alerts or changed:
         await db.commit()
 
     return len(new_alerts)
@@ -234,7 +244,7 @@ async def list_alerts(
         q = q.where(ClinicalAlert.status == status)
     else:
         # Default: exclude dismissed
-        q = q.where(ClinicalAlert.status != "dismissed")
+        q = q.where(ClinicalAlert.status.notin_(["dismissed", "resolved"]))
     if alert_type:
         q = q.where(ClinicalAlert.alert_type == alert_type)
     if patient_id:
@@ -268,7 +278,7 @@ async def pgx_queue(
     if status:
         q = q.where(ClinicalAlert.status == status)
     else:
-        q = q.where(ClinicalAlert.status != "dismissed")
+        q = q.where(ClinicalAlert.status.notin_(["dismissed", "resolved"]))
 
     alerts = (await db.scalars(q)).all()
     patient_cache: dict = {}

@@ -60,7 +60,7 @@ export default function PrescriptionsPage() {
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div>
         <h1 className="font-heading text-2xl font-bold text-navy sm:text-3xl" data-testid="prescriptions-title">Prescriptions</h1>
-        <p className="mt-1 text-sm text-muted-ink" data-testid="rx-result-count" aria-live="polite">{!synthetic && isPending ? "Loading…" : `${filtered.length} ${synthetic ? "synthetic " : ""}prescription(s)`}</p>
+        <p className="mt-1 text-sm text-muted-ink" data-testid="rx-result-count" aria-live="polite">{!synthetic && isPending ? "Loading…" : `${filtered.length} prescription(s)`}</p>
       </div>
       <div className="flex flex-wrap gap-2">
         {synthetic && <button onClick={() => { resetSamples(); clearControls(); toast.success("All connected examples reset. Real records unchanged."); }} data-testid="rx-reset-examples" className="inline-flex items-center gap-2 rounded-lg border border-soft-border bg-white px-4 py-2 text-sm font-semibold text-navy hover:border-teal"><RefreshCw className="size-4" />Reset all examples</button>}

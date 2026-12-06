@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { ReminderBanner } from "@/components/qhs/ReminderBanner";
+import { CareRequestBanner } from "@/components/qhs/CareRequestBanner";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
@@ -186,7 +187,7 @@ function Notifications({ role }: { role: AnyRole }) {
         <DropdownMenuGroup>
           <DropdownMenuLabel className="flex items-center justify-between">
             {role === "admin" ? "Pending verifications" : role === "doctor" ? "Clinical alerts" : "Reminders"}{" "}
-            {role === "admin" ? <LiveBadge /> : <DemoBadge />}
+            {role === "admin" && <LiveBadge />}
           </DropdownMenuLabel>
           {items.length === 0 && <div className="px-2 py-4 text-center text-sm text-muted-ink">You're all caught up.</div>}
           {items.map((n) => (
@@ -318,6 +319,7 @@ export default function AppShell({ role }: { role: AnyRole }) {
         </header>
 
         <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 lg:p-8">
+          {role === "patient" && <CareRequestBanner />}
           {role === "patient" && <ReminderBanner />}
           <Outlet />
         </main>

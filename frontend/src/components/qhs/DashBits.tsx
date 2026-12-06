@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { AlertTriangle, FlaskConical, Inbox, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export function DemoBadge({ className, label = "Demo data" }: { className?: string; label?: string }) {
+export function DemoBadge({ className, label }: { className?: string; label?: string }) {
+  if (!label) return null;
   return (
     <span
       data-testid="demo-data-badge"

@@ -9,12 +9,14 @@ from datetime import date, datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.database import get_db
 from deps import require_doctor
 from models import Patient, User
+from models.care_link import CareLink
 from models.clinical import PatientAllergy, PatientGeneticMarker, PatientMedication, PgxRule
 from schemas.clinical import (
     AllergyAlert,
@@ -33,6 +35,9 @@ from schemas.clinical import (
     SaveMedicationsRequest,
 )
 
+from routers.alerts import _sync_alerts  # noqa: E402
+from services.audit_service import record_audit  # noqa: E402
+
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/clinical", tags=["clinical"])
 
@@ -48,12 +53,15 @@ def _age(dob: date | None) -> int:
     return today.year - dob.year - ((today.month, today.day) < (dob.month, dob.day))
 
 
-async def _get_real_patient(db: AsyncSession, patient_id: str) -> Patient | None:
+async def _get_real_patient(db: AsyncSession, patient_id: str, doctor: User | None = None) -> Patient | None:
     try:
         pid = uuid.UUID(patient_id)
     except ValueError:
         return None
-    return await db.scalar(select(Patient).where(Patient.id == pid))
+    q = select(Patient).where(Patient.id == pid)
+    if doctor is not None:
+        q = q.join(CareLink, (CareLink.patient_id == Patient.id) & (CareLink.doctor_id == doctor.id) & (CareLink.status == "approved"))
+    return await db.scalar(q)
 
 
 async def _build_profile(db: AsyncSession, pat: Patient, user: User) -> PatientProfileOut:
@@ -106,6 +114,7 @@ async def list_patients(
     real_pats = (await db.execute(
         select(Patient, User)
         .join(User, User.id == Patient.user_id)
+        .join(CareLink, (CareLink.patient_id == Patient.id) & (CareLink.doctor_id == doctor.id) & (CareLink.status == "approved"))
         .order_by(User.full_name)
     )).all()
 
@@ -137,7 +146,7 @@ async def get_patient_profile(
     db: AsyncSession = Depends(get_db),
     doctor: User = Depends(require_doctor),
 ):
-    pat = await _get_real_patient(db, patient_id)
+    pat = await _get_real_patient(db, patient_id, doctor)
     if not pat:
         raise HTTPException(status_code=404, detail="Patient not found")
     usr = await db.scalar(select(User).where(User.id == pat.user_id))
@@ -153,7 +162,7 @@ async def save_genetics(
     db: AsyncSession = Depends(get_db),
     doctor: User = Depends(require_doctor),
 ):
-    pat = await _get_real_patient(db, patient_id)
+    pat = await _get_real_patient(db, patient_id, doctor)
     if not pat:
         raise HTTPException(status_code=404, detail="Patient not found")
 
@@ -165,6 +174,7 @@ async def save_genetics(
             confirmed_by=doctor.id,
         ))
     await db.commit()
+    await _sync_alerts(db, doctor.id)
     return {"saved": len(body.markers)}
 
 
@@ -175,7 +185,7 @@ async def save_allergies(
     db: AsyncSession = Depends(get_db),
     doctor: User = Depends(require_doctor),
 ):
-    pat = await _get_real_patient(db, patient_id)
+    pat = await _get_real_patient(db, patient_id, doctor)
     if not pat:
         raise HTTPException(status_code=404, detail="Patient not found")
 
@@ -187,6 +197,7 @@ async def save_allergies(
             confirmed_by=doctor.id,
         ))
     await db.commit()
+    await _sync_alerts(db, doctor.id)
     return {"saved": len(body.allergies)}
 
 
@@ -197,7 +208,7 @@ async def save_medications(
     db: AsyncSession = Depends(get_db),
     doctor: User = Depends(require_doctor),
 ):
-    pat = await _get_real_patient(db, patient_id)
+    pat = await _get_real_patient(db, patient_id, doctor)
     if not pat:
         raise HTTPException(status_code=404, detail="Patient not found")
 
@@ -209,6 +220,7 @@ async def save_medications(
             status=m.status, prescribing_doctor_id=doctor.id, notes=m.notes,
         ))
     await db.commit()
+    await _sync_alerts(db, doctor.id)
     return {"saved": len(body.medications)}
 
 
@@ -412,3 +424,61 @@ async def list_pgx_rules(
          "risk_level": r.risk_level, "is_verified": r.is_verified}
         for r in rules
     ]
+
+
+# ---------------------------------------------------------------------------
+# Add patient: Health ID lookup + consent-based care link
+# ---------------------------------------------------------------------------
+
+class LinkRequestIn(BaseModel):
+    health_id: str = Field(min_length=3, max_length=40)
+
+
+async def _patient_by_health_id(db: AsyncSession, health_id: str):
+    return (await db.execute(
+        select(Patient, User).join(User, User.id == Patient.user_id)
+        .where(func.upper(Patient.health_id) == health_id.strip().upper())
+    )).first()
+
+
+async def _link_status(db: AsyncSession, doctor: User, patient_id: uuid.UUID) -> str | None:
+    return await db.scalar(select(CareLink.status).where(CareLink.doctor_id == doctor.id, CareLink.patient_id == patient_id))
+
+
+@router.get("/link-lookup")
+async def lookup_patient(health_id: str, db: AsyncSession = Depends(get_db), doctor: User = Depends(require_doctor)):
+    row = await _patient_by_health_id(db, health_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="No registered patient with this Health ID")
+    pat, usr = row
+    return {"health_id": pat.health_id, "name": usr.full_name, "link_status": await _link_status(db, doctor, pat.id)}
+
+
+@router.get("/link-requests")
+async def list_link_requests(db: AsyncSession = Depends(get_db), doctor: User = Depends(require_doctor)):
+    rows = (await db.execute(
+        select(CareLink, Patient, User).join(Patient, Patient.id == CareLink.patient_id).join(User, User.id == Patient.user_id)
+        .where(CareLink.doctor_id == doctor.id, CareLink.status != "approved").order_by(CareLink.requested_at.desc())
+    )).all()
+    return [{"id": str(l.id), "health_id": p.health_id, "name": u.full_name, "status": l.status,
+             "requested_at": l.requested_at.isoformat() if l.requested_at else None} for l, p, u in rows]
+
+
+@router.post("/link-requests")
+async def create_link_request(body: LinkRequestIn, db: AsyncSession = Depends(get_db), doctor: User = Depends(require_doctor)):
+    row = await _patient_by_health_id(db, body.health_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="No registered patient with this Health ID")
+    pat, usr = row
+    link = await db.scalar(select(CareLink).where(CareLink.doctor_id == doctor.id, CareLink.patient_id == pat.id))
+    if link and link.status == "approved":
+        raise HTTPException(status_code=409, detail="This patient is already in your patient list")
+    if link and link.status == "pending":
+        return {"id": str(link.id), "status": "pending", "name": usr.full_name, "health_id": pat.health_id}
+    if link is None:
+        link = CareLink(id=uuid.uuid4(), doctor_id=doctor.id, patient_id=pat.id)
+        db.add(link)
+    link.status, link.requested_at, link.responded_at = "pending", datetime.now(timezone.utc), None
+    record_audit(db, event_type="care_link.requested", description=f"Doctor requested access to patient {pat.health_id}", actor=doctor)
+    await db.commit()
+    return {"id": str(link.id), "status": "pending", "name": usr.full_name, "health_id": pat.health_id}

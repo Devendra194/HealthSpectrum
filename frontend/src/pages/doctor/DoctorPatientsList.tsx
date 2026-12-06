@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Search, UserCircle2, Dna, ChevronRight } from "lucide-react";
+import { Search, UserCircle2, Dna, ChevronRight, UserPlus } from "lucide-react";
+import { AddPatientDialog } from "@/pages/doctor/AddPatientDialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { SkeletonRows, EmptyState, ErrorState } from "@/components/qhs/DashBits";
@@ -32,6 +33,8 @@ export default function DoctorPatientsList() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [geneticFilter, setGeneticFilter] = useState("all");
+  const [params] = useSearchParams();
+  const [addOpen, setAddOpen] = useState(params.get("add") === "1");
 
   const { data: patients = [], isPending, isError, refetch } = useQuery({
     queryKey: ["clinical", "patients"],
@@ -55,14 +58,21 @@ export default function DoctorPatientsList() {
   return (
     <div className="space-y-6 animate-rise">
       {/* Header */}
-      <div>
-        <h1 className="font-heading text-2xl font-bold tracking-tight text-navy sm:text-3xl" data-testid="patients-list-title">
-          Patients
-        </h1>
-        <p className="mt-1 text-sm text-muted-ink" data-testid="patients-list-desc">
-          {isPending ? "Loading…" : `${patients.length} registered patient${patients.length !== 1 ? "s" : ""}`}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-navy sm:text-3xl" data-testid="patients-list-title">
+            Patients
+          </h1>
+          <p className="mt-1 text-sm text-muted-ink" data-testid="patients-list-desc">
+            {isPending ? "Loading…" : `${patients.length} registered patient${patients.length !== 1 ? "s" : ""}`}
+          </p>
+        </div>
+        <button onClick={() => setAddOpen(true)} data-testid="add-patient-btn"
+          className="inline-flex items-center gap-2 rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy/90">
+          <UserPlus className="size-4" />Add Patient
+        </button>
       </div>
+      <AddPatientDialog open={addOpen} onOpenChange={setAddOpen} />
 
       <div className="rounded-2xl border border-soft-border bg-white p-4 shadow-sm sm:p-6">
         {/* Filters */}

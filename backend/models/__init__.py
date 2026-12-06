@@ -8,3 +8,4 @@ from models.clinical import PgxRule, PatientGeneticMarker, PatientAllergy, Patie
 from models.prescription import Prescription  # noqa: F401
 from models.alert import ClinicalAlert  # noqa: F401
 from models.medication_schedule import DoseLog, MedicationSchedule, ReminderPreference  # noqa: F401
+from models.care_link import CareLink  # noqa: F401

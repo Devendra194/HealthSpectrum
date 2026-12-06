@@ -136,7 +136,7 @@ function GeneticsTab({ profile, refetch }: { profile: PatientProfile; refetch: (
 
   const save = useMutation({
     mutationFn: () => apiPatch(`/clinical/patients/${profile.patient_id}/genetics`, { markers }),
-    onSuccess: () => { toast.success("Genetic markers saved"); refetch(); qc.invalidateQueries({ queryKey: ["clinical", "patient", profile.patient_id] }); },
+    onSuccess: () => { toast.success("Genetic markers saved"); refetch(); qc.invalidateQueries({ queryKey: ["clinical", "patient", profile.patient_id] }); qc.invalidateQueries({ queryKey: ["pgx-queue"] }); qc.invalidateQueries({ queryKey: ["clinical-alerts"] }); },
     onError: () => toast.error("Save failed"),
   });
 
@@ -264,7 +264,7 @@ function AllergiesTab({ profile, refetch }: { profile: PatientProfile; refetch: 
   const readOnly = profile.is_demo;
   const save = useMutation({
     mutationFn: () => apiPatch(`/clinical/patients/${profile.patient_id}/allergies`, { allergies: allergies.map((a) => ({ ...a, reaction: a.reaction || null })) }),
-    onSuccess: () => { toast.success("Allergies saved"); refetch(); qc.invalidateQueries({ queryKey: ["clinical", "patient", profile.patient_id] }); },
+    onSuccess: () => { toast.success("Allergies saved"); refetch(); qc.invalidateQueries({ queryKey: ["clinical", "patient", profile.patient_id] }); qc.invalidateQueries({ queryKey: ["pgx-queue"] }); qc.invalidateQueries({ queryKey: ["clinical-alerts"] }); },
     onError: () => toast.error("Save failed"),
   });
 
@@ -323,7 +323,7 @@ function MedicationsTab({ profile, refetch }: { profile: PatientProfile; refetch
   const readOnly = profile.is_demo;
   const save = useMutation({
     mutationFn: () => apiPatch(`/clinical/patients/${profile.patient_id}/medications`, { medications: meds.map((m) => ({ ...m, dosage: m.dosage || null, notes: m.notes || null })) }),
-    onSuccess: () => { toast.success("Medications saved"); refetch(); qc.invalidateQueries({ queryKey: ["clinical", "patient", profile.patient_id] }); },
+    onSuccess: () => { toast.success("Medications saved"); refetch(); qc.invalidateQueries({ queryKey: ["clinical", "patient", profile.patient_id] }); qc.invalidateQueries({ queryKey: ["pgx-queue"] }); qc.invalidateQueries({ queryKey: ["clinical-alerts"] }); },
     onError: () => toast.error("Save failed"),
   });
 

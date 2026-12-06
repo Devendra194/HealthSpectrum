@@ -99,7 +99,7 @@ export default function PgxRiskQueuePage() {
           <div className="mt-1 flex flex-wrap items-center gap-2">
             {critCount > 0 && <Badge data-testid="pgx-critical-count" className="bg-red-100 text-red-700 border border-red-300 text-xs">{critCount} critical awaiting review</Badge>}
             <span className="text-sm text-muted-ink" data-testid="pgx-result-count" aria-live="polite">
-              {filtered.length} {synthetic ? "synthetic " : ""}gene–drug interaction{filtered.length !== 1 ? "s" : ""} shown
+              {filtered.length} gene–drug interaction{filtered.length !== 1 ? "s" : ""} shown
             </span>
           </div>
         </div>
