@@ -162,3 +162,15 @@ pair_number, gene, medication, high_risk_marker, clinical_impact, alert_action, 
 - Doctor: drjohn@qhstest.com / Doctor@123!
 - Patient: alice@qhstest.com / Patient@123!
 - Admin: created via CLI only (`python backend/manage.py create-admin`)
+
+## Stage 9 — Medicine Schedule + Patient Records (2026-12-07)
+- New tables (alembic 0004/0005): medication_schedules (1 per prescription, effective-dated time_history), dose_logs (taken/skipped/missed per slot, marked_at/marked_by), reminder_preferences (enabled, lead_minutes, missed_window_minutes default 120).
+- Schedules auto-generated on prescription create (frequency parsed from dosage/instructions; default 08:00). Doctor changes timings only via PATCH /api/prescriptions/{id} {schedule_times} (audited); dosage change re-derives timings from today; cancel/complete → schedule inactive. Past days keep their original timings.
+- Unmarked doses past the window show "Missed — unconfirmed" (computed on read, patient can correct).
+- Endpoints: GET /api/medicine-schedule/me, POST /me/doses, GET/PUT /me/preferences (patient); GET /api/medicine-schedule/patients/{id} (doctor); GET /api/patient/clinical-profile, /api/patient/prescriptions.
+- UI: /doctor/medicine-schedule, /patient/medicine-schedule (day/week calendar, mark buttons, upcoming reminders, prefs, history), /patient/genetic-report, /patient/allergies, /patient/prescriptions (download .html / print). In-app reminder banner in patient shell (no push).
+- Env: local PostgreSQL installed in pod; re-provision after pod restart with `bash /app/scripts/setup_postgres.sh`.
+
+## Backlog
+- P1: store patient time zone server-side (currently client-supplied tz)
+- P2: patient dashboard medicine panel still uses demo data; wire to real schedule

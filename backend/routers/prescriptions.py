@@ -161,6 +161,7 @@ async def update_prescription(
     if not rx:
         raise HTTPException(status_code=404, detail="Prescription not found")
 
+    rederive = (body.dosage is not None and body.dosage != rx.dosage) or (body.instructions is not None and body.instructions != rx.instructions)
     if body.status is not None:
         if body.status not in ("active", "completed", "cancelled"):
             raise HTTPException(status_code=400, detail="Invalid status")
@@ -182,7 +183,7 @@ async def update_prescription(
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
 
-    await sync_schedule(db, rx, doctor, times)
+    await sync_schedule(db, rx, doctor, times, rederive=rederive)
     record_audit(db, event_type="prescription.updated",
                  description=f"Prescription {rx.rx_number} updated" + (f"; schedule times set to {', '.join(times)}" if times else ""),
                  actor=doctor, new_status=rx.status)

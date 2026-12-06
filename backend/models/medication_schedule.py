@@ -22,6 +22,8 @@ class MedicationSchedule(Base):
         UUID(as_uuid=True), sa.ForeignKey("patients.id", ondelete="CASCADE"), nullable=False, index=True
     )
     times: Mapped[list] = mapped_column(sa.JSON, nullable=False)
+    # [{"from": "YYYY-MM-DD", "times": [...]}] — earlier timings kept so past days are not rewritten
+    time_history: Mapped[list | None] = mapped_column(sa.JSON, nullable=True)
     start_date: Mapped[date] = mapped_column(sa.Date, nullable=False)
     end_date: Mapped[date | None] = mapped_column(sa.Date, nullable=True)
     # active | inactive

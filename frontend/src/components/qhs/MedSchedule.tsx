@@ -14,8 +14,9 @@ const TONE: Record<DoseStatus, string> = {
   upcoming: "bg-page text-muted-ink border-soft-border",
 };
 
-export function DoseBadge({ status, testId }: { status: DoseStatus; testId?: string }) {
-  return <span data-testid={testId} className={cn("inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold", TONE[status])}>{STATUS_LABEL[status]}</span>;
+export function DoseBadge({ status, testId, short }: { status: DoseStatus; testId?: string; short?: boolean }) {
+  const label = short && status === "missed_unconfirmed" ? "Unconfirmed" : STATUS_LABEL[status];
+  return <span data-testid={testId} title={STATUS_LABEL[status]} className={cn("inline-flex max-w-full truncate rounded-full border px-2 py-0.5 text-xs font-semibold", TONE[status])}>{label}</span>;
 }
 
 export type ViewMode = "day" | "week";
@@ -86,7 +87,7 @@ export function ScheduleCalendar({ data, start, days, actions }: { data?: Schedu
               {list.map((d) => (
                 <li key={`${d.schedule_id}${d.time}`} className="rounded-lg bg-white p-2 text-xs shadow-sm">
                   <span className="font-mono font-semibold text-navy">{d.time}</span> <span className="text-navy">{d.medication_name}</span>
-                  <div className="mt-1"><DoseBadge status={d.status} /></div>
+                  <div className="mt-1"><DoseBadge status={d.status} short /></div>
                 </li>
               ))}
             </ul>

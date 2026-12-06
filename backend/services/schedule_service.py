@@ -38,15 +38,32 @@ def clean_times(times: list[str]) -> list[str]:
     return out
 
 
-async def sync_schedule(db: AsyncSession, rx: Prescription, actor: User | None, times: list[str] | None = None) -> MedicationSchedule:
+def times_for(s: MedicationSchedule, d: date) -> list[str]:
+    """Timings in effect on day d (later changes never rewrite earlier days)."""
+    current = s.times
+    for entry in sorted(s.time_history or [], key=lambda e: e["from"], reverse=True):
+        if d.isoformat() >= entry["from"]:
+            return entry["times"]
+        current = entry["times"]
+    return current if s.time_history else s.times
+
+
+async def sync_schedule(db: AsyncSession, rx: Prescription, actor: User | None, times: list[str] | None = None,
+                        rederive: bool = False) -> MedicationSchedule:
     """Create or update the schedule for a prescription. Only called from prescription create/update."""
     sched = await db.scalar(select(MedicationSchedule).where(MedicationSchedule.prescription_id == rx.id))
     if sched is None:
         sched = MedicationSchedule(id=uuid.uuid4(), prescription_id=rx.id, patient_id=rx.patient_id,
                                    times=times or default_times(rx), start_date=rx.start_date or date.today())
         db.add(sched)
-    elif times:
-        sched.times = times
+    else:
+        new = times or (default_times(rx) if rederive else None)
+        if new and new != sched.times:
+            hist = list(sched.time_history or [{"from": sched.start_date.isoformat(), "times": sched.times}])
+            today = date.today().isoformat()
+            hist = [e for e in hist if e["from"] < today] + [{"from": today, "times": new}]
+            sched.time_history = hist
+            sched.times = new
     sched.end_date = rx.end_date
     sched.status = "active" if rx.status == "active" else "inactive"
     sched.updated_by = actor.id if actor else None
@@ -117,18 +134,20 @@ async def build_payload(db: AsyncSession, patient_id: uuid.UUID, start: date, da
                 "marked_at": log.marked_at.isoformat() if log else None,
                 "marked_by_role": roles.get(log.marked_by) if log else None}
 
-    doses: list[dict] = []
-    seen: set = set()
-    for i in range(days):
-        d = start + timedelta(days=i)
-        for s, _rx in rows:
-            if s.status != "active" or d < s.start_date or (s.end_date and d > s.end_date):
-                continue
-            for t in s.times:
-                seen.add((s.id, d, t))
-                doses.append(dose(s, d, t, log_map.get((s.id, d, t))))
+    def slots(days_list: list[date]) -> list[dict]:
+        out = []
+        for d in days_list:
+            for s, _rx in rows:
+                if s.status != "active" or d < s.start_date or (s.end_date and d > s.end_date):
+                    continue
+                for t in times_for(s, d):
+                    out.append(dose(s, d, t, log_map.get((s.id, d, t))))
+        return out
+
+    doses = slots([start + timedelta(days=i) for i in range(days)])
+    seen = {(x["schedule_id"], x["date"], x["time"]) for x in doses}
     for key, log in log_map.items():
-        if key not in seen and key[0] in rx_by_sched:
+        if (str(key[0]), key[1].isoformat(), key[2]) not in seen and key[0] in rx_by_sched:
             doses.append(dose(next(s for s, _ in rows if s.id == key[0]), key[1], key[2], log))
     doses.sort(key=lambda x: (x["date"], x["time"], x["medication_name"]))
 
@@ -142,8 +161,14 @@ async def build_payload(db: AsyncSession, patient_id: uuid.UUID, start: date, da
                 "date": l.dose_date.isoformat(), "time": l.dose_time, "status": l.status,
                 "marked_at": l.marked_at.isoformat()} for l in hist_logs]
 
-    upcoming = [x for x in doses if x["status"] in ("upcoming", "due")
-                and datetime.fromisoformat(x["scheduled_at"]) <= now + timedelta(hours=24)][:10]
+    today_local = now.date()
+    up_days = [today_local, today_local + timedelta(days=1)]
+    up_logs = (await db.scalars(select(DoseLog).where(
+        DoseLog.patient_id == patient_id, DoseLog.dose_date.in_(up_days)))).all()
+    log_map.update({(l.schedule_id, l.dose_date, l.dose_time): l for l in up_logs})
+    upcoming = sorted([x for x in slots(up_days) if x["status"] in ("upcoming", "due")
+                       and datetime.fromisoformat(x["scheduled_at"]) <= now + timedelta(hours=24)],
+                      key=lambda x: x["scheduled_at"])[:10]
     return {
         "patient_id": str(patient_id), "start": start.isoformat(), "days": days, "timezone": str(zone),
         "now": now.isoformat(),

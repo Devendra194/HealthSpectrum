@@ -30,6 +30,7 @@ function PrefsPanel({ prefs }: { prefs: ReminderPrefs }) {
   const qc = useQueryClient();
   const [form, setForm] = useState(prefs);
   useEffect(() => setForm(prefs), [prefs]);
+  const valid = form.lead_minutes >= 0 && form.lead_minutes <= 240 && form.missed_window_minutes >= 15 && form.missed_window_minutes <= 720;
   const mut = useMutation({
     mutationFn: () => apiPut("/medicine-schedule/me/preferences", form),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["medicine-schedule"] }); toast.success("Reminder preferences saved"); },
@@ -50,7 +51,8 @@ function PrefsPanel({ prefs }: { prefs: ReminderPrefs }) {
           <input type="number" min={15} max={720} value={form.missed_window_minutes} onChange={(e) => setForm({ ...form, missed_window_minutes: Number(e.target.value) })} data-testid="prefs-window" className={input} />
         </label>
         <p className="text-xs text-muted-ink">Reminders appear only inside QHS while it is open. No push notifications, SMS or emails are sent.</p>
-        <button onClick={() => mut.mutate()} disabled={mut.isPending} data-testid="prefs-save" className="rounded-lg bg-teal px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50">Save preferences</button>
+        {!valid && <p className="text-xs font-semibold text-[#CF1124]" data-testid="prefs-error">Reminder lead must be 0–240 minutes and the missed window 15–720 minutes.</p>}
+        <button onClick={() => mut.mutate()} disabled={mut.isPending || !valid} data-testid="prefs-save" className="rounded-lg bg-teal px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50">Save preferences</button>
       </div>
     </Panel>
   );

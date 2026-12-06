@@ -8,7 +8,7 @@ export function ReminderBanner() {
   const p = q.data?.preferences;
   if (!q.data || !p?.enabled) return null;
   const now = Date.now();
-  const soon = q.data.doses.filter((d) => d.status === "due" || (d.status === "upcoming" && new Date(d.scheduled_at).getTime() - now <= p.lead_minutes * 60_000));
+  const soon = q.data.upcoming.filter((d) => d.status === "due" || new Date(d.scheduled_at).getTime() - now <= p.lead_minutes * 60_000);
   if (!soon.length) return null;
   return (
     <div data-testid="reminder-banner" className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-teal/30 bg-light-teal px-4 py-3 text-sm text-navy">

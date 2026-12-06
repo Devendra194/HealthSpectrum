@@ -14,7 +14,7 @@ from core.database import get_db
 from deps import require_doctor, require_patient
 from models import Patient, User
 from models.medication_schedule import DoseLog, MedicationSchedule, ReminderPreference
-from services.schedule_service import build_payload, get_prefs, resolve_tz
+from services.schedule_service import build_payload, get_prefs, resolve_tz, times_for
 
 router = APIRouter(prefix="/medicine-schedule", tags=["medicine-schedule"])
 
@@ -59,7 +59,7 @@ async def mark_dose(body: MarkDose, tz: str | None = None,
     sched = await db.scalar(select(MedicationSchedule).where(MedicationSchedule.id == sid, MedicationSchedule.patient_id == pat.id))
     if not sched:
         raise HTTPException(status_code=404, detail="Schedule not found")
-    if sched.status != "active" or body.time not in sched.times or body.date < sched.start_date \
+    if sched.status != "active" or body.time not in times_for(sched, body.date) or body.date < sched.start_date \
             or (sched.end_date and body.date > sched.end_date):
         raise HTTPException(status_code=400, detail="This dose is not part of your current schedule")
     zone = resolve_tz(tz)

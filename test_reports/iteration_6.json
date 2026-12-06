@@ -1,0 +1,40 @@
+{
+  "summary": "Stage 9 Medicine Schedule focused cycle. Backend: 8/8 pytest pass. They cover Rx create auto-generating a schedule (twice daily gives 08:00,20:00), the GET /me payload (schedules/doses/summary/history/upcoming/preferences, with missed_unconfirmed past the window), marking doses (taken/skipped/missed upsert, which the doctor sees with marked_at and marked_by_role=patient), 400 for future doses more than 1h ahead and for invalid or non-schedule times, 422 for a bad status, 404 for an unknown schedule, preferences persisting (422 when out of range), doctor PATCH schedule_times (400 for invalid), cancel making the schedule inactive (marking then gives 400), role 403s, and patient records returning only the patient's own data. Frontend (Playwright 1920 and 390): patient day/week calendar, prev/next/today, marking Taken that updates the badge, summary, history and banner, upcoming panel, preferences save/reload/disable hiding the banner, banner on all patient pages with the 'No push notification was sent' text, genetic report CYP2C19 *2/*2, Penicillin allergy warning, Rx download (.html) and print (new window). Doctor: patient select, schedules panel, edit-times rejects 25:00 with a toast, a valid save updates the times, patient-marked statuses show in the doctor calendar and history, and no mark buttons on the doctor side. Core flows work. Found 2 medium logic issues, 1 minor UX bug and 1 design issue.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "services/schedule_service.build_payload", "issue": "Changing schedule times rewrites past days retroactively. Doses for every past date are built from the CURRENT sched.times. Reproduced: a once-daily Rx (08:00) started 2 days ago, PATCH times to 10:00,22:00. Past days now show 10:00+22:00 as missed_unconfirmed and the original 08:00 slots disappear, so adherence denominators inflate. The patient also cannot correct an old 08:00 dose (mark_dose returns 400 because the time is not in current times). Fix: keep schedule versions/effective_from (or snapshot times per date range) and only apply new times from the change date onward."},
+      {"endpoint": "PATCH /api/prescriptions/{rx_id}", "issue": "Changing dosage frequency (e.g. 'once daily' to 'three times daily') leaves schedule times unchanged (stays at the old times), so the schedule disagrees with the prescription. sync_schedule only applies times when schedule_times is passed explicitly. Consider re-deriving default_times when dosage/instructions change and schedule_times is not supplied, or warn the doctor."},
+      {"endpoint": "POST /api/medicine-schedule/me/doses", "issue": "The 1h-ahead check uses a client-supplied tz query param (an invalid tz silently falls back to UTC). A patient can shift the 'now' reference by up to about 14h with a far-east tz. Low risk, but consider storing the patient's tz server-side."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Upcoming reminders panel / ReminderBanner", "issue": "The 'upcoming' list is computed only from doses inside the calendar's current range. Seen: on Sunday the Monday 08:00 dose (within 24h) is missing. Navigating to a past day/week shows 'No doses in the next 24 hours' even when doses are upcoming. The banner (range = today only) also misses doses just after midnight that fall inside lead minutes. Fix: fetch upcoming independently (e.g. a separate now-based query or backend-computed regardless of start/days).", "selector": "[data-testid='upcoming-reminders-panel']", "priority": "MEDIUM"},
+      {"component": "PrefsPanel", "issue": "An out-of-range window (e.g. 5) only gives a generic 'Could not save preferences' toast. The backend 422 detail is not shown and there is no inline validation.", "selector": "[data-testid='prefs-window']", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/patient/medicine-schedule week view (1920px)", "issues": ["'Missed — unconfirmed' badges overflow the narrow day columns and get clipped or overlap the next column. Use a shorter label in week view (e.g. 'Unconfirmed'), wrap it, or truncate."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_medicine_schedule.py", "/app/test_reports/pytest/medicine_schedule.xml", "/app/tests/ms_probe.py", "/app/tests/ms_setup.py"],
+  "action_items": [
+    "Stop retroactive rewriting of past dose slots when schedule times change (version schedules by effective date)",
+    "Re-derive or warn on schedule times when the doctor changes dosage frequency via PATCH",
+    "Compute the upcoming reminders/banner list independently of the calendar view range",
+    "Fix 'Missed — unconfirmed' badge overflow in week grid",
+    "Surface validation detail in the reminder preferences save error"
+  ],
+  "critical_code_review_comments": [
+    "routers/medicine_schedule._start uses server date.today(), not the requested tz; it differs near midnight for non-UTC patients",
+    "build_payload: the extra-log loop uses next(...) over rows for each unseen key (O(n*m)), fine at this scale",
+    "prescriptions._gen_rx_number uses count+1, which can collide under concurrency (pre-existing)"
+  ],
+  "updated_files": ["/app/backend/tests/test_medicine_schedule.py", "/app/tests/ms_setup.py", "/app/tests/ms_probe.py"],
+  "success_rate": {"backend": "100% (8/8 pytest); 2 logic issues found via probes", "frontend": "~90% (all flows work; 1 range bug, 1 design issue)"},
+  "seed_data_creation": "Created TEST prescriptions QHS-RX-2026-0002 (TEST_Atorva_xxxx), 0003 (TEST_UI_Lisinopril), 0004 (TEST_Probe) for the demo patient, plus dose logs on them. There is no DELETE endpoint, so all three were set to status=cancelled. Reminder preferences were restored to enabled/30/120, but a ReminderPreference row now exists where there may not have been one before. No seeded Metformin doses were marked.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use http://localhost:3000/api (frontend/.env has no REACT_APP_BACKEND_URL; Vite proxies /api). Run backend tests serially: pytest tests/test_medicine_schedule.py -n 0. Login via /login?role=patient|doctor with login-email-input/login-password-input/login-submit-button. Mark button testid = mark-{status}-{schedule_id[:8]}-{YYYY-MM-DD}-{HHMM}; buttons only appear in Day view. Use /app/tests/ms_setup.py create to make a TEST Rx with a due dose plus one 10 min ahead (this triggers the banner)."
+}
