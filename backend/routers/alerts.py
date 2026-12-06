@@ -17,6 +17,7 @@ from models.clinical import PatientAllergy, PatientGeneticMarker, PatientMedicat
 from models.prescription import Prescription
 from schemas.alert import AlertOut, ReviewRequest, SyncResult
 from services.drug_utils import same_family, variants_overlap
+from services.care_access import linked_patient_ids
 
 router = APIRouter(prefix="/alerts", tags=["alerts"])
 
@@ -238,6 +239,7 @@ async def list_alerts(
         ClinicalAlert.severity.in_(["critical"]).desc(),
         ClinicalAlert.created_at.desc(),
     )
+    q = q.where(ClinicalAlert.patient_id.in_(linked_patient_ids(doctor.id)))
     if severity:
         q = q.where(ClinicalAlert.severity == severity)
     if status:
@@ -270,7 +272,7 @@ async def pgx_queue(
 
     q = (
         select(ClinicalAlert)
-        .where(ClinicalAlert.alert_type == "pgx_gene_drug")
+        .where(ClinicalAlert.alert_type == "pgx_gene_drug", ClinicalAlert.patient_id.in_(linked_patient_ids(doctor.id)))
         .order_by(ClinicalAlert.severity.in_(["critical"]).desc(), ClinicalAlert.created_at.desc())
     )
     if severity:

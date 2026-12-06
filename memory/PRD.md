@@ -174,3 +174,12 @@ pair_number, gene, medication, high_risk_marker, clinical_impact, alert_action, 
 ## Backlog
 - P1: store patient time zone server-side (currently client-supplied tz)
 - P2: patient dashboard medicine panel still uses demo data; wire to real schedule
+
+## Iteration — PGx sync, tag cleanup, Add Patient (2026-12-08)
+- PGx/allergy alert sync runs automatically after genetics/allergies/medications saves; stale alerts → `resolved` (hidden), re-activated when the match returns; dedup_key prevents duplicates. Frontend invalidates pgx-queue/clinical-alerts after saves.
+- DemoBadge renders only with explicit label (e.g. "Coming soon", "Not saved yet"); "Demo data" tags and "synthetic" count prefixes removed. Kept: synthetic-mode notices, login prototype notice, dashboard simulated-data line.
+- care_links table (alembic 0006; existing doctor×patient pairs backfilled as approved). Doctor: Add Patient dialog → GET /api/clinical/link-lookup?health_id, POST /api/clinical/link-requests, GET /api/clinical/link-requests. Patient: GET /api/patient/care-requests, POST /api/patient/care-requests/{id} {approve}. Consent banner in patient shell.
+- Doctor data scoped to approved links: clinical patients/profile/saves/check, prescriptions (list/patient/create/update), alerts list + pgx queue, doctor medicine schedule, doctor overview KPIs/recent patients (overview now counts real active Rx + critical alerts).
+## Backlog
+- P1: patient /overview still uses demo_data (genetic status/prescriptions hardcoded); doctor overview alerts list empty
+- P2: alert review/dismiss endpoints not scoped to care links; sex defaults to M when gender missing

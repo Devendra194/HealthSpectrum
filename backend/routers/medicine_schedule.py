@@ -14,6 +14,7 @@ from core.database import get_db
 from deps import require_doctor, require_patient
 from models import Patient, User
 from models.medication_schedule import DoseLog, MedicationSchedule, ReminderPreference
+from services.care_access import linked_patient_ids
 from services.schedule_service import build_payload, get_prefs, resolve_tz, times_for
 
 router = APIRouter(prefix="/medicine-schedule", tags=["medicine-schedule"])
@@ -102,6 +103,6 @@ async def patient_schedule(patient_id: str, start: date | None = None, days: int
         pid = uuid.UUID(patient_id)
     except ValueError:
         raise HTTPException(status_code=404, detail="Patient not found")
-    if not await db.scalar(select(Patient.id).where(Patient.id == pid)):
+    if not await db.scalar(select(Patient.id).where(Patient.id == pid, Patient.id.in_(linked_patient_ids(doctor.id)))):
         raise HTTPException(status_code=404, detail="Patient not found")
     return await build_payload(db, pid, _start(start), days, tz)

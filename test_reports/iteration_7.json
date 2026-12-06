@@ -1,0 +1,47 @@
+{
+  "summary": "Focused cycle on PGx queue sync, Add Patient (Health ID + consent care links), demo-tag removal and regression. Requested features all work end-to-end. Backend: 6/7 new tests pass; the one failure is a consent gap (unlinked patient data reachable through other doctor endpoints). test_medicine_schedule.py 8/8 pass. UI: PGx queue updates after the Genetic Markers tab is saved (*1/*1 -> 0 rows, *2/*2 -> 1 row, no manual sync). Add Patient dialog: unknown ID / already linked / request / pending / requests list all work. Dashboard quick action opens /doctor/patients?add=1 with the dialog open. Patient banner Approve adds Meera Unlinked to the doctor's list and her profile loads. Decline + re-request tested via API. No 'Demo data' badges remain. Disclosures kept: synthetic notices, login prototype footer, 'Not saved yet' on Settings, dashboard simulated-data text. Found consent leaks and wrong numbers on the dashboards (see below).",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/doctor/overview (recent_patients)", "issue": "Lists every registered patient, including Meera Unlinked (QHS-00120) with no care link or consent. KPIs total_patients=21 and pending_genetic_reviews=18 are also global, not scoped to the doctor's approved care links. This undoes the consent model on the dashboard.", "priority": "HIGH"},
+      {"endpoint": "GET/POST /api/prescriptions/patients/{pid}, GET /api/medicine-schedule/patients/{pid}, POST /api/clinical/check", "issue": "No CareLink check. Unlinked patient a690a638-... returned 200 for list Rx, schedule and compatibility check. Prescription create also only checks that the patient exists. The fix: use _get_real_patient(db, pid, doctor) in these endpoints.", "priority": "HIGH"},
+      {"endpoint": "GET /api/alerts, /api/alerts/pgx-queue, /api/prescriptions", "issue": "Not scoped to the doctor's approved patients. Every doctor sees every patient's alerts and prescriptions, including unlinked ones.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "GET /api/doctor/overview", "issue": "Returns active_prescriptions=0, high_priority_alerts=0 and an empty alerts list, while the DB has 3 active Rx and 1 active critical PGx alert. The dashboard 'Clinical alerts' panel and the top-bar bell ('You're all caught up') are therefore not synced with the real Clinical Alerts."},
+      {"endpoint": "GET /api/patient/overview", "issue": "services/demo_data.patient_overview hardcodes genetic_status='Not tested', active_prescriptions=0 and prescriptions=[]. Rahul Demo (QHS-00100) has a CYP2C19 *2/*2 marker and active Metformin + Clopidogrel, yet his dashboard says 'Not tested / 0 / No prescriptions yet'. My Prescriptions shows them, so the two pages disagree."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AddPatientDialog", "issue": "Closing the dialog leaves ?add=1 in the URL, so a refresh reopens it", "selector": "[data-testid='add-patient-dialog']", "priority": "LOW"},
+      {"component": "AddPatientDialog", "issue": "Placeholder 'QHS-2026-000123' does not match the real Health ID format (QHS-00120)", "selector": "[data-testid='add-patient-health-id-input']", "priority": "LOW"},
+      {"component": "PatientProfile / _build_profile", "issue": "A patient with no gender shows 'Male' (sex defaults to M), e.g. Meera Unlinked", "selector": "[data-testid='patient-profile-page']", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Doctor dashboard recent patients", "issue": "Unlinked patients appear in the list, and opening one leads to a 404 profile", "affected_selectors": ["recent patients table"]},
+      {"flow": "Top-bar notifications / dashboard alerts", "issue": "Show 0 alerts while 1 active critical PGx alert exists", "affected_selectors": ["[data-testid='notifications-button']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_pgx_sync_care_links.py", "/app/test_reports/pytest/pytest_iter7.xml"],
+  "action_items": [
+    "Scope doctor_overview recent_patients and KPIs to approved CareLinks",
+    "Add the CareLink check to the prescriptions (list/create), medicine-schedule patient and /clinical/check endpoints",
+    "Scope /api/alerts, /api/alerts/pgx-queue and /api/prescriptions lists to the doctor's approved patients",
+    "Wire the doctor overview alerts/KPIs and the patient overview (genetic status, active Rx, prescriptions) to real DB data",
+    "Minor: remove ?add=1 when the dialog closes; fix the Health ID placeholder; fix the sex default for an unknown gender",
+    "Update /app/memory/test_credentials.md: new.patient Health ID is QHS-00120, not QHS-00101 (QHS-00101 belongs to sinanzshaikh@gmail.com)"
+  ],
+  "critical_code_review_comments": [
+    "_sync_alerts scans every patient, rule and alert on every GET of /alerts and /pgx-queue. This is O(all data) per request and will not scale.",
+    "Approval cannot be undone: there is no unlink/revoke endpoint for a patient or doctor",
+    "The resolve/reactivate logic only flips active<->resolved. A 'reviewed' alert whose trigger is gone stays 'reviewed' and remains visible in the 'Active & reviewed' view."
+  ],
+  "updated_files": ["/app/backend/tests/test_pgx_sync_care_links.py"],
+  "success_rate": {"backend": "86% (6/7 new) + 8/8 medicine schedule regression", "frontend": "100% of requested flows; 2 sync/privacy integration issues found"},
+  "seed_data_creation": "None kept. Created care links for QHS-00120 (backend test, plus UI link bbafc1d2) and deleted both by id afterwards. QHS-00100 genetic markers were changed, then restored to CYP2C19 *2/*2. care_links count is back to 4 and there is 1 active Clopidogrel alert.",
+  "test_credentials": "Used credentials from the review request. test_credentials.md has the wrong Health ID for new.patient (QHS-00101 vs the actual QHS-00120).",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "API base http://localhost:3000/api (Vite proxy). Run: pytest tests/test_pgx_sync_care_links.py -n 0. That test cleans up its care_link via psql (PGPASSWORD=qhs_local_pw psql -h localhost -U qhs_app qhs). PGx/Alerts/Rx pages default to Synthetic mode, so click {prefix}-mode-real (pgx/alerts/rx). After UI approval tests, delete the created care_links row by id so QHS-00120 stays unlinked."
+}

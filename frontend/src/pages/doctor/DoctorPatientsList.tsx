@@ -33,8 +33,9 @@ export default function DoctorPatientsList() {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const [geneticFilter, setGeneticFilter] = useState("all");
-  const [params] = useSearchParams();
-  const [addOpen, setAddOpen] = useState(params.get("add") === "1");
+  const [params, setParams] = useSearchParams();
+  const [addOpen, setAddOpenState] = useState(params.get("add") === "1");
+  const setAddOpen = (v: boolean) => { setAddOpenState(v); if (!v && params.has("add")) setParams({}, { replace: true }); };
 
   const { data: patients = [], isPending, isError, refetch } = useQuery({
     queryKey: ["clinical", "patients"],

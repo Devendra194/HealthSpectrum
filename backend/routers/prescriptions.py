@@ -14,6 +14,7 @@ from models import Patient, User
 from models.prescription import Prescription
 from schemas.prescription import PrescriptionCreate, PrescriptionOut, PrescriptionUpdate
 from services.audit_service import record_audit
+from services.care_access import linked_patient_ids
 from services.schedule_service import clean_times, sync_schedule
 
 router = APIRouter(prefix="/prescriptions", tags=["prescriptions"])
@@ -67,7 +68,7 @@ async def list_all_prescriptions(
     db: AsyncSession = Depends(get_db),
     doctor: User = Depends(require_doctor),
 ):
-    q = select(Prescription).order_by(Prescription.created_at.desc())
+    q = select(Prescription).where(Prescription.patient_id.in_(linked_patient_ids(doctor.id))).order_by(Prescription.created_at.desc())
     if status:
         q = q.where(Prescription.status == status)
     rxs = (await db.scalars(q)).all()
@@ -90,7 +91,7 @@ async def list_patient_prescriptions(
     except ValueError:
         raise HTTPException(status_code=404, detail="Patient not found")
 
-    pat = await db.scalar(select(Patient).where(Patient.id == pid))
+    pat = await db.scalar(select(Patient).where(Patient.id == pid, Patient.id.in_(linked_patient_ids(doctor.id))))
     if not pat:
         raise HTTPException(status_code=404, detail="Patient not found")
 
@@ -116,7 +117,7 @@ async def create_prescription(
     except ValueError:
         raise HTTPException(status_code=404, detail="Patient not found")
 
-    pat = await db.scalar(select(Patient).where(Patient.id == pid))
+    pat = await db.scalar(select(Patient).where(Patient.id == pid, Patient.id.in_(linked_patient_ids(doctor.id))))
     if not pat:
         raise HTTPException(status_code=404, detail="Patient not found")
 
@@ -157,7 +158,7 @@ async def update_prescription(
     except ValueError:
         raise HTTPException(status_code=404, detail="Prescription not found")
 
-    rx = await db.scalar(select(Prescription).where(Prescription.id == rid))
+    rx = await db.scalar(select(Prescription).where(Prescription.id == rid, Prescription.patient_id.in_(linked_patient_ids(doctor.id))))
     if not rx:
         raise HTTPException(status_code=404, detail="Prescription not found")
 

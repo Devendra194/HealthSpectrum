@@ -40,7 +40,7 @@ export function AddPatientDialog({ open, onOpenChange }: { open: boolean; onOpen
           <DialogDescription>Find a registered patient by their unique Health ID. They are added to your list only after they approve.</DialogDescription>
         </DialogHeader>
         <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (hid.trim()) lookup.mutate(); }}>
-          <input value={hid} onChange={(e) => setHid(e.target.value)} placeholder="Health ID e.g. QHS-2026-000123" data-testid="add-patient-health-id-input"
+          <input value={hid} onChange={(e) => setHid(e.target.value)} placeholder="Health ID e.g. QHS-00120" data-testid="add-patient-health-id-input"
             className="h-10 flex-1 rounded-lg border border-soft-border bg-page px-3 font-mono text-sm text-navy focus:border-teal focus:outline-none" />
           <button type="submit" disabled={lookup.isPending || !hid.trim()} data-testid="add-patient-search-btn"
             className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-4 text-sm font-semibold text-white disabled:opacity-50"><Search className="size-4" />Search</button>

@@ -14,6 +14,8 @@ from deps import require_doctor
 from models import AuditLog, Patient, User
 from models.clinical import PatientGeneticMarker, PatientMedication
 from models.prescription import Prescription
+from models.alert import ClinicalAlert
+from services.care_access import linked_patient_ids
 from schemas.auth import UserOut
 from schemas.dashboard import (
     ActivitySummaryItem,
@@ -55,15 +57,23 @@ async def doctor_overview(
     db: AsyncSession = Depends(get_db),
 ):
     days = {"7d": 7, "30d": 30, "90d": 90}[date_range]
+    scope = linked_patient_ids(user.id)
     today = date.today()
 
     # Real counts
-    total_patients = await db.scalar(select(func.count()).select_from(Patient)) or 0
+    total_patients = await db.scalar(select(func.count()).select_from(Patient).where(Patient.id.in_(scope))) or 0
     active_meds = await db.scalar(
-        select(func.count()).select_from(PatientMedication).where(PatientMedication.status == "active")
+        select(func.count()).select_from(PatientMedication).where(PatientMedication.status == "active", PatientMedication.patient_id.in_(scope))
+    ) or 0
+    active_meds += await db.scalar(
+        select(func.count()).select_from(Prescription).where(Prescription.status == "active", Prescription.patient_id.in_(scope))
+    ) or 0
+    high_alerts = await db.scalar(
+        select(func.count()).select_from(ClinicalAlert).where(
+            ClinicalAlert.status == "active", ClinicalAlert.severity == "critical", ClinicalAlert.patient_id.in_(scope))
     ) or 0
     patients_with_genetics = await db.scalar(
-        select(func.count(func.distinct(PatientGeneticMarker.patient_id)))
+        select(func.count(func.distinct(PatientGeneticMarker.patient_id))).where(PatientGeneticMarker.patient_id.in_(scope))
     ) or 0
 
     # Registrations per day for the chart (single query)
@@ -94,13 +104,14 @@ async def doctor_overview(
             delta="", trend="flat"),
         Kpi(key="pending_genetic_reviews", label="Pending Genetic Reviews",
             value=max(0, total_patients - patients_with_genetics), delta="", trend="flat"),
-        Kpi(key="high_priority_alerts", label="High-Priority Alerts", value=0, delta="", trend="flat"),
+        Kpi(key="high_priority_alerts", label="High-Priority Alerts", value=high_alerts, delta="", trend="flat"),
     ]
 
     # Recent patients (most recently registered)
     recent_rows = (await db.execute(
         select(Patient, User)
         .join(User, User.id == Patient.user_id)
+        .where(Patient.id.in_(scope))
         .order_by(Patient.created_at.desc())
         .limit(8)
     )).all()

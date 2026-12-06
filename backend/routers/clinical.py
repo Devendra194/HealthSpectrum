@@ -331,7 +331,7 @@ async def check_compatibility(
     db: AsyncSession = Depends(get_db),
     doctor: User = Depends(require_doctor),
 ):
-    pat = await _get_real_patient(db, body.patient_id)
+    pat = await _get_real_patient(db, body.patient_id, doctor)
     if not pat:
         raise HTTPException(status_code=404, detail="Patient not found")
 
