@@ -5,3 +5,5 @@ from models.refresh_session import RefreshSession  # noqa: F401
 from models.password_reset import PasswordResetToken  # noqa: F401
 from models.audit_log import AuditLog  # noqa: F401
 from models.clinical import PgxRule, PatientGeneticMarker, PatientAllergy, PatientMedication  # noqa: F401
+from models.prescription import Prescription  # noqa: F401
+from models.alert import ClinicalAlert  # noqa: F401

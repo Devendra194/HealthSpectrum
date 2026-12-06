@@ -12,6 +12,8 @@ from routers import auth as auth_router
 from routers import clinical as clinical_router
 from routers import doctors as doctors_router
 from routers import patients as patients_router
+from routers import prescriptions as prescriptions_router
+from routers import alerts as alerts_router
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -59,6 +61,8 @@ api_router.include_router(patients_router.router)
 api_router.include_router(doctors_router.router)
 api_router.include_router(clinical_router.router)
 api_router.include_router(admin_router.router)
+api_router.include_router(prescriptions_router.router)
+api_router.include_router(alerts_router.router)
 
 app.add_middleware(
     CORSMiddleware,

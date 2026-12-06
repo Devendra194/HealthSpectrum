@@ -11,8 +11,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.database import get_db
 from deps import require_doctor
-from models import Patient, User
+from models import AuditLog, Patient, User
 from models.clinical import PatientGeneticMarker, PatientMedication
+from models.prescription import Prescription
 from schemas.auth import UserOut
 from schemas.dashboard import (
     ActivitySummaryItem,
@@ -193,12 +194,56 @@ async def doctor_section(
 
     # Other sections — no real data yet
     _TITLES: dict[str, tuple[str, list[SectionColumn]]] = {
-        "prescriptions": ("Prescriptions", [_col("info", "Status")]),
         "pgx-risk-queue": ("PGx Risk Queue", [_col("info", "Status")]),
         "clinical-alerts": ("Clinical Alerts", [_col("info", "Status")]),
         "medicine-schedule": ("Medicine Schedule", [_col("info", "Status")]),
-        "audit-logs": ("Audit Logs", [_col("info", "Status")]),
     }
+    if key == "audit-logs":
+        rows_raw = (await db.execute(
+            select(AuditLog, User)
+            .outerjoin(User, User.id == AuditLog.user_id)
+            .order_by(AuditLog.timestamp.desc())
+            .limit(100)
+        )).all()
+        return SectionResponse(
+            key=key, title="Audit Logs", description=f"{len(rows_raw)} most recent entries.",
+            is_demo=False, notice=None,
+            columns=[
+                _col("time", "Time", "date"), _col("actor", "Actor"),
+                _col("event", "Event"), _col("description", "Description"),
+            ],
+            rows=[
+                {"time": log.timestamp.isoformat() if log.timestamp else "",
+                 "actor": log.actor_email or (usr.email if usr else "system"),
+                 "event": log.event_type,
+                 "description": (log.event_description or "")[:120]}
+                for log, usr in rows_raw
+            ],
+        )
+    if key == "prescriptions":
+        rxs = (await db.execute(
+            select(Prescription, Patient, User)
+            .join(Patient, Patient.id == Prescription.patient_id)
+            .join(User, User.id == Patient.user_id)
+            .order_by(Prescription.created_at.desc())
+            .limit(50)
+        )).all()
+        return SectionResponse(
+            key=key, title="Prescriptions", description=f"{len(rxs)} most recent prescription(s).",
+            is_demo=False, notice=None,
+            columns=[
+                _col("rx_number", "Rx #"), _col("patient", "Patient"),
+                _col("medication", "Medication"), _col("dosage", "Dosage"),
+                _col("status", "Status", "badge"), _col("start_date", "Date", "date"),
+            ],
+            rows=[
+                {"rx_number": rx.rx_number, "patient": usr.full_name,
+                 "medication": rx.medication_name, "dosage": rx.dosage or "—",
+                 "status": rx.status,
+                 "start_date": rx.start_date.isoformat() if rx.start_date else ""}
+                for rx, _pat, usr in rxs
+            ],
+        )
     if key not in _TITLES:
         raise HTTPException(status_code=404, detail="Section not found")
     title, cols = _TITLES[key]

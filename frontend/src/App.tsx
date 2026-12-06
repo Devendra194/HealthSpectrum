@@ -5,6 +5,9 @@ import { ForgotPassword, ResetPassword } from "@/pages/PasswordRecovery";
 import DoctorDashboard from "@/pages/doctor/DoctorDashboard";
 import DoctorPatientsList from "@/pages/doctor/DoctorPatientsList";
 import PatientProfile from "@/pages/doctor/PatientProfile";
+import PrescriptionsPage from "@/pages/doctor/PrescriptionsPage";
+import ClinicalAlertsPage from "@/pages/doctor/ClinicalAlertsPage";
+import PgxRiskQueuePage from "@/pages/doctor/PgxRiskQueuePage";
 import PatientDashboard from "@/pages/patient/PatientDashboard";
 import { AiAssistantPage, HumanBodyPage } from "@/pages/patient/PatientExtras";
 import SectionPage from "@/pages/SectionPage";
@@ -41,6 +44,9 @@ export default function App() {
         <Route path="settings" element={<AccountPage role="doctor" mode="settings" />} />
         <Route path="patients" element={<DoctorPatientsList />} />
         <Route path="patients/:patientId" element={<PatientProfile />} />
+        <Route path="prescriptions" element={<PrescriptionsPage />} />
+        <Route path="clinical-alerts" element={<ClinicalAlertsPage />} />
+        <Route path="pgx-risk-queue" element={<PgxRiskQueuePage />} />
         <Route path=":section" element={<SectionPage role="doctor" />} />
       </Route>
 

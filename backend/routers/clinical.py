@@ -310,31 +310,7 @@ async def ocr_upload(
 # Compatibility check (gene-drug + allergy-drug)
 # ---------------------------------------------------------------------------
 
-# Simple drug-family map for allergy cross-reactivity
-_DRUG_FAMILIES: list[set[str]] = [
-    {"penicillin", "amoxicillin", "ampicillin", "flucloxacillin", "cloxacillin", "piperacillin"},
-    {"sulfa", "sulfamethoxazole", "trimethoprim-sulfamethoxazole", "cotrimoxazole", "sulfadiazine"},
-    {"ibuprofen", "naproxen", "celecoxib", "diclofenac", "indomethacin", "aspirin", "nsaid", "nsaids"},
-    {"cephalosporin", "cefalexin", "cefazolin", "ceftriaxone", "cefuroxime"},
-    {"codeine", "morphine", "oxycodone", "hydrocodone", "tramadol", "fentanyl", "opioid"},
-    {"tetracycline", "doxycycline", "minocycline"},
-    {"fluoroquinolone", "ciprofloxacin", "levofloxacin", "moxifloxacin"},
-    {"macrolide", "azithromycin", "clarithromycin", "erythromycin"},
-    {"benzodiazepine", "diazepam", "lorazepam", "alprazolam", "clonazepam"},
-    {"statin", "atorvastatin", "simvastatin", "rosuvastatin", "pravastatin", "lovastatin"},
-]
-
-
-def _same_family(a: str, b: str) -> bool:
-    al, bl = a.lower(), b.lower()
-    # Direct substring match
-    if al in bl or bl in al:
-        return True
-    # Family cross-reactivity
-    for family in _DRUG_FAMILIES:
-        if any(al in m or m in al for m in family) and any(bl in m or m in bl for m in family):
-            return True
-    return False
+from services.drug_utils import same_family as _same_family, variants_overlap as _variants_overlap
 
 
 @router.post("/check", response_model=CompatibilityResult)

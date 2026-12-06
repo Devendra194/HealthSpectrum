@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Dna, Pill, TriangleAlert, ShieldCheck, Upload, Plus, Trash2, AlertTriangle, CheckCircle2, Info, Ban, ChevronRight, FileDown } from "lucide-react";
+import { ArrowLeft, Dna, Pill, TriangleAlert, ShieldCheck, Upload, Plus, Trash2, AlertTriangle, CheckCircle2, Info, Ban, ChevronRight, FileDown, FileText, Calendar, X } from "lucide-react";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -22,8 +22,15 @@ interface PatientProfile {
   is_demo: boolean; genetic_markers: GeneticMarker[]; allergies: Allergy[]; medications: Medication[];
 }
 interface OcrResult { markers: { gene: string; variant: string; phenotype: string | null; source_text: string | null }[]; raw_text_preview: string; parse_warnings: string[]; }
-interface CompatibilityAlert {
-  medication: string; gene: string; variant_in_patient: string | null; high_risk_marker: string;
+
+interface PrescriptionOut {
+  id: string; rx_number: string; medication_name: string; dosage: string | null;
+  instructions: string | null; start_date: string | null; end_date: string | null;
+  refills_allowed: number; refills_remaining: number;
+  status: "active" | "completed" | "cancelled"; notes: string | null; created_at: string; doctor_name: string;
+}
+
+interface CompatibilityAlert {  medication: string; gene: string; variant_in_patient: string | null; high_risk_marker: string;
   alert_action: string; clinical_impact: string; risk_level: string; source: string;
   matched: boolean; insufficient_data: boolean;
 }
@@ -648,6 +655,7 @@ export default function PatientProfile() {
           <TabsTrigger value="genetics" data-testid="tab-genetics">Genetic Markers</TabsTrigger>
           <TabsTrigger value="allergies" data-testid="tab-allergies">Allergies</TabsTrigger>
           <TabsTrigger value="medications" data-testid="tab-medications">Medications</TabsTrigger>
+          <TabsTrigger value="prescriptions" data-testid="tab-prescriptions">Prescriptions</TabsTrigger>
           <TabsTrigger value="compatibility" data-testid="tab-compatibility">Compatibility Check</TabsTrigger>
         </TabsList>
 
@@ -656,7 +664,137 @@ export default function PatientProfile() {
         <TabsContent value="allergies"><AllergiesTab profile={profile} refetch={refetch} /></TabsContent>
         <TabsContent value="medications"><MedicationsTab profile={profile} refetch={refetch} /></TabsContent>
         <TabsContent value="compatibility"><CompatibilityTab profile={profile} onResult={setCompatResult} /></TabsContent>
+        <TabsContent value="prescriptions"><PrescriptionsTab patientId={profile.patient_id} /></TabsContent>
       </Tabs>
+    </div>
+  );
+}
+
+// ── Prescriptions tab ─────────────────────────────────────────────────────────
+
+const RX_STATUS_COLOR: Record<string, string> = {
+  active:    "bg-teal/10 text-teal border-teal/20",
+  completed: "bg-blue-100 text-blue-700 border-blue-200",
+  cancelled: "bg-gray-100 text-gray-500 border-gray-200",
+};
+
+function PrescriptionsTab({ patientId }: { patientId: string }) {
+  const qc = useQueryClient();
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ medication_name: "", dosage: "", instructions: "", start_date: new Date().toISOString().slice(0, 10), end_date: "", refills_allowed: 0, notes: "" });
+  const [saving, setSaving] = useState(false);
+
+  const { data: rxList = [], isPending } = useQuery({
+    queryKey: ["prescriptions", "patient", patientId],
+    queryFn: () => apiGet<PrescriptionOut[]>(`/prescriptions/patients/${patientId}`),
+  });
+
+  const updateMut = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) => apiPatch(`/prescriptions/${id}`, { status }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["prescriptions", "patient", patientId] }); toast.success("Status updated"); },
+    onError: () => toast.error("Update failed"),
+  });
+
+  async function saveRx() {
+    if (!form.medication_name.trim()) { toast.error("Medication name required"); return; }
+    setSaving(true);
+    try {
+      await apiPost(`/prescriptions/patients/${patientId}`, {
+        medication_name: form.medication_name, dosage: form.dosage || null,
+        instructions: form.instructions || null, start_date: form.start_date || null,
+        end_date: form.end_date || null, refills_allowed: form.refills_allowed, notes: form.notes || null,
+      });
+      toast.success("Prescription created");
+      setShowForm(false);
+      setForm({ medication_name: "", dosage: "", instructions: "", start_date: new Date().toISOString().slice(0, 10), end_date: "", refills_allowed: 0, notes: "" });
+      qc.invalidateQueries({ queryKey: ["prescriptions", "patient", patientId] });
+    } catch { toast.error("Failed to create prescription"); }
+    finally { setSaving(false); }
+  }
+
+  return (
+    <div className="space-y-4">
+      <SectionCard title="Prescriptions" icon={FileText}>
+        <div className="mb-3">
+          <button onClick={() => setShowForm((s) => !s)} data-testid="add-rx-btn"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-soft-border px-3 py-1.5 text-xs font-semibold text-navy hover:border-teal hover:text-teal">
+            {showForm ? <X className="size-3.5" /> : <Plus className="size-3.5" />}
+            {showForm ? "Cancel" : "Add Prescription"}
+          </button>
+        </div>
+
+        {showForm && (
+          <div className="mb-4 rounded-xl border border-soft-border bg-page p-4 space-y-3" data-testid="rx-form">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted-ink">Medication *</label>
+                <Input value={form.medication_name} onChange={(e) => setForm((f) => ({ ...f, medication_name: e.target.value }))} className="text-sm" placeholder="e.g. Atorvastatin" data-testid="rx-med-input" />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted-ink">Dosage</label>
+                <Input value={form.dosage} onChange={(e) => setForm((f) => ({ ...f, dosage: e.target.value }))} className="text-sm" placeholder="e.g. 20mg once daily" />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted-ink">Start Date</label>
+                <Input type="date" value={form.start_date} onChange={(e) => setForm((f) => ({ ...f, start_date: e.target.value }))} className="text-sm" />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted-ink">End Date</label>
+                <Input type="date" value={form.end_date} onChange={(e) => setForm((f) => ({ ...f, end_date: e.target.value }))} className="text-sm" />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-muted-ink">Refills</label>
+                <Input type="number" min={0} max={12} value={form.refills_allowed} onChange={(e) => setForm((f) => ({ ...f, refills_allowed: parseInt(e.target.value) || 0 }))} className="text-sm" />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-muted-ink">Instructions</label>
+              <Input value={form.instructions} onChange={(e) => setForm((f) => ({ ...f, instructions: e.target.value }))} className="text-sm" placeholder="Take with food…" />
+            </div>
+            <button onClick={saveRx} disabled={saving} data-testid="save-rx-btn"
+              className="rounded-lg bg-navy px-5 py-2 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-50">
+              {saving ? "Saving…" : "Create Prescription"}
+            </button>
+          </div>
+        )}
+
+        {isPending ? (
+          <p className="text-sm text-muted-ink">Loading prescriptions…</p>
+        ) : rxList.length === 0 ? (
+          <p className="text-sm text-muted-ink italic" data-testid="rx-empty">No prescriptions on record.</p>
+        ) : (
+          <div className="divide-y divide-soft-border" data-testid="rx-list">
+            {rxList.map((rx, i) => (
+              <div key={rx.id} className="py-3 space-y-1" data-testid={`rx-item-${i}`}>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-mono text-xs text-muted-ink">{rx.rx_number}</span>
+                  <span className="font-semibold text-sm text-navy">{rx.medication_name}</span>
+                  {rx.dosage && <span className="text-xs text-muted-ink">· {rx.dosage}</span>}
+                  <Badge className={cn("border text-xs capitalize", RX_STATUS_COLOR[rx.status] ?? "")}>{rx.status}</Badge>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-xs text-muted-ink pl-0.5">
+                  {rx.start_date && <span className="inline-flex items-center gap-1"><Calendar className="size-3" />{rx.start_date}{rx.end_date ? ` → ${rx.end_date}` : ""}</span>}
+                  {rx.refills_allowed > 0 && <span>Refills: {rx.refills_remaining}/{rx.refills_allowed}</span>}
+                  <span>Prescribed by {rx.doctor_name}</span>
+                </div>
+                {rx.instructions && <p className="text-xs text-muted-ink pl-0.5">Instructions: {rx.instructions}</p>}
+                {rx.status === "active" && (
+                  <div className="flex gap-1.5 pt-1">
+                    <button onClick={() => updateMut.mutate({ id: rx.id, status: "completed" })}
+                      className="rounded px-2 py-1 text-xs font-medium border border-blue-200 text-blue-700 hover:bg-blue-50" data-testid={`complete-rx-${i}`}>
+                      Mark Complete
+                    </button>
+                    <button onClick={() => updateMut.mutate({ id: rx.id, status: "cancelled" })}
+                      className="rounded px-2 py-1 text-xs font-medium border border-red-200 text-red-600 hover:bg-red-50" data-testid={`cancel-rx-${i}`}>
+                      Cancel
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </SectionCard>
     </div>
   );
 }
