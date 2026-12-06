@@ -1,123 +1,99 @@
-# Quick Health Spectrum (QHS) — Product Requirements Document
+# QHS — Product Requirements Document
 
 ## Original Problem Statement
-Implement real authentication and authorization for the existing QHS React + TypeScript frontend.
-- Python FastAPI backend with PostgreSQL (SQLAlchemy 2.x, Psycopg 3, Alembic, Pydantic v2)
-- Argon2id password hashing, JWT access tokens, rotating refresh tokens
-- Real patient and doctor registration, login, session restoration, logout
-- Role validation on backend; redirect doctors and patients to their respective dashboards
-- Protect dashboard routes against unauthorized access
-- Display authenticated user's actual name
-- No Supabase, Firebase, MongoDB
-- No admin dashboard, forgot password, or email verification in this phase
-
-## User Personas
-- **Patients**: Self-register, login immediately, see patient dashboard with health ID
-- **Doctors**: Self-register (no verification required), login, see doctor dashboard with patient profiles and clinical tools
+Build a fully functional QHS (Quick Health Spectrum) platform for genomics-informed healthcare:
+- Doctor + Patient login and registration using FastAPI + PostgreSQL (hashed passwords, JWT, role-based access)
+- Preserve existing React TypeScript UI exactly
+- Remove all mock/static auth and demo data
+- Doctor-facing patient profiles with clinical data: genetic markers, allergies, medications
+- PDF/image lab report OCR auto-fill (PyMuPDF + Tesseract) with doctor review before saving
+- Import 100-entry Gene-Drug Clinical Interaction Matrix (CPIC/PharmGKB) into PostgreSQL
+- Medicine compatibility checker: gene-drug interactions + allergy-drug cross-reactivity
+- Adverse reaction/contraindication display with risk levels, clinical recommendations, source refs
+- Insufficient-information state when genetic data is missing
+- No automatic prescribing or dose adjustment
+- No paid APIs
 
 ## Architecture
+- **Frontend**: React + TypeScript + Vite + Tailwind + shadcn/ui
+- **Backend**: FastAPI (Python) + SQLAlchemy (async) + Alembic
+- **Database**: PostgreSQL (via `DATABASE_URL` env var)
+- **Auth**: JWT (access + refresh tokens), bcrypt password hashing
 
-### Backend (FastAPI + PostgreSQL)
-- **Port**: 8001 (supervisor-managed)
-- **DB**: PostgreSQL 15, database `qhs_db`, user `qhs_app`
-- **ORM**: SQLAlchemy 2.x async (`async_sessionmaker`, `expire_on_commit=False`)
-- **Driver**: Psycopg 3 (`postgresql+psycopg://`)
-- **Migrations**: Alembic (`0001_initial_schema`, `0002_clinical_data`)
-
-### Frontend (Vite + React 19 + TypeScript)
-- **Port**: 3000 (Vite dev server, supervisor-managed)
-- **API routing**: Vite proxy `/api → localhost:8001` (no frontend .env needed)
-- **Auth state**: In-memory access token + HttpOnly refresh cookie
-- **Session**: React Query cache, restored via `/api/auth/refresh` on page reload
-
-### Key Files
-- `backend/routers/auth.py` — registration, login, refresh, logout, /me
-- `backend/routers/clinical.py` — patient profiles, genetics, allergies, medications, OCR, compatibility
-- `backend/routers/doctors.py` — doctor profile + demo overview/sections
-- `backend/deps.py` — `get_current_user` dependency (SELECT + selectinload)
-- `backend/services/auth_service.py` — session lifecycle, cookies
-- `backend/core/security.py` — password hashing, JWT
-- `backend/models/` — User, Doctor, Patient, RefreshSession, PasswordResetToken, AuditLog, PgxRule, PatientGeneticMarker, PatientAllergy, PatientMedication
-- `backend/scripts/seed_pgx.py` — seeds 100 gene-drug rules
-- `frontend/src/lib/api.ts` — typed HTTP client (supports JSON + FormData)
-- `frontend/src/lib/session.ts` — beginSession / endSession
-- `frontend/src/pages/Login.tsx` — login form
-- `frontend/src/pages/Register.tsx` — registration form (patient + doctor)
-- `frontend/src/pages/doctor/PatientProfile.tsx` — full patient profile with 5 tabs
-- `frontend/src/components/qhs/ProtectedRoute.tsx` — role-based route guard
-- `frontend/src/components/qhs/AppShell.tsx` — sidebar nav (Genetic Analysis removed)
-
-### Database Tables
-- `users` — id, full_name, email, phone_number, password_hash, role, account_status
-- `doctors` — medical profile, verification_status (always verified)
-- `patients` — health_id (QHS-XXXXX), demographics
-- `refresh_sessions` — hashed rotating refresh tokens, family_id for reuse detection
-- `password_reset_tokens` — hashed, expiring, single-use
-- `audit_logs` — immutable admin action log
-- `pgx_rules` — 100 gene-drug interaction records (CPIC/PharmGKB), gene, medication, high_risk_marker, clinical_impact, alert_action, risk_level
-- `patient_genetic_markers` — gene/variant pairs per patient, confirmed by doctor
-- `patient_allergies` — allergen, severity, reaction per patient
-- `patient_medications` — medication name, dosage, status per patient
+## Key Routes
+| Route | Description |
+|-------|-------------|
+| `GET /api/doctor/overview` | Real KPIs from DB (is_demo=false) |
+| `GET /api/doctor/sections/patients` | Real patient list from DB |
+| `GET /api/clinical/patients` | All registered patients (real only) |
+| `GET /api/clinical/patients/{uuid}` | Individual patient profile |
+| `PATCH /api/clinical/patients/{id}/genetics` | Save genetic markers |
+| `PATCH /api/clinical/patients/{id}/allergies` | Save allergies |
+| `PATCH /api/clinical/patients/{id}/medications` | Save medications |
+| `POST /api/clinical/ocr` | OCR PDF/image → gene/variant extraction |
+| `POST /api/clinical/check` | Compatibility check (PGx + allergy) |
+| `GET /api/clinical/pgx-rules` | List all 100 seeded PGx rules |
 
 ## What's Been Implemented
 
-### Core Auth (Complete ✅ — Dec 2026)
-- Patient self-registration → immediate login
-- Doctor self-registration → immediate full access (no verification required)
-- JWT access tokens (15 min) + rotating refresh tokens (HttpOnly cookie)
-- CSRF double-submit protection
-- Role mismatch detection (server-side)
-- Account status enforcement
-- Rate limiting on login/registration
-- Session restoration on page reload
-- Logout (server-side revocation)
+### Phase 1 — Auth (completed)
+- Doctor + Patient registration and login
+- JWT auth, bcrypt hashing, role-based protected routes
+- Doctor dashboard, patient dashboard
 
-### Critical Bug Fixed (Dec 2026)
-- **Root cause**: `load_user()` double `db.refresh()` caused `MissingGreenlet` on `updated_at`
-- **Fix**: Fresh `SELECT ... options(selectinload)` in `load_user()` and `get_current_user()`
+### Phase 2 — Clinical Features (completed)
+- Patient profile page with 5 tabs: Overview, Genetic Markers, Allergies, Medications, Compatibility
+- 100 PGx rules seeded from CPIC/PharmGKB gene-drug matrix
+- OCR: PyMuPDF (PDF) + Tesseract (images), gene/variant extraction
+- Doctor review required before saving OCR-derived data
+- Compatibility checker: gene-drug + allergy-drug cross-reactivity (drug family aware)
+- Risk levels: contraindicated → high → moderate → low → informational
+- Insufficient-data state when genetic markers absent
 
-### Doctor Verification Gate Removed (Dec 2026)
-- Doctors register as `verified` immediately; no admin approval needed
+### Phase 3 — Real Data Only (completed Dec 2026)
+- Removed ALL synthetic/demo patients everywhere
+- `/api/doctor/overview` → real PostgreSQL counts, real patient list
+- `/api/doctor/sections/patients` → real patients only, is_demo=false
+- `/api/clinical/patients` → real patients only (was 24 demo + real, now real only)
+- Dashboard KPIs: total registered patients, active medications, pending genetic reviews
+- Dedicated `DoctorPatientsList` page at `/doctor/patients` with View Profile buttons
+- Download PDF button on patient profile → print-ready clinical summary (no library needed)
+- Allergy alerts in compatibility tab: flags medications matching documented allergens
+- Removed "PROTOTYPE: synthetic demo data" sidebar banner
+- 12/12 backend tests pass
 
-### Clinical Features (Complete ✅ — Dec 2026)
-- 100 PGx rules imported from CPIC/PharmGKB PDF into PostgreSQL (`pgx_rules` table)
-- Patient list shows both real registered patients + 24 synthetic demo patients
-- Full patient profile page (`/doctor/patients/:patientId`) with 5 tabs:
-  - Overview: demographics, blood group, DOB
-  - Genetic Markers: view/add/edit with OCR upload (PDF/image)
-  - Allergies: view/add/edit with severity
-  - Medications: view/add/edit with status
-  - Compatibility Check: select medications → cross-reference gene-drug rules → show alerts
-- Medicine compatibility checker: matches patient genetic markers against 100 PGx rules, shows risk level (contraindicated/high/moderate/low/informational), clinical impact, alert action, disclaimer
-- OCR: PyMuPDF (PDF) + Tesseract (images) extract gene/variant pairs from lab reports
-- Doctor must review and confirm OCR results before saving
-- Demo patients are read-only; real registered patients are fully editable
-- ID normalisation: `QHS-P-{n}` dashboard format maps to `DEMO-{n-1001}` clinical format
-- Genetic Analysis removed from doctor sidebar nav (merged into patient profiles)
+## Data Models
 
-## Backlog / Not Yet Implemented
+### PatientGeneticMarker
+gene, variant, phenotype, notes, confirmed_by (doctor UUID), patient_id
 
-### P0 (Must for production)
-- SMTP configuration for password reset emails (backend ready, SMTP config deferred)
-- Admin MFA (noted as required before production deployment)
+### PatientAllergy
+allergen, severity (mild/moderate/severe/life_threatening/unknown), reaction, confirmed_by
 
-### P1
-- Patient profile completion (edit demographics: DOB, blood group, city)
-- Doctor profile updates (edit specialization, hospital, years experience)
-- Password change (authenticated user)
-- `/doctor/patients` section page: add "View Profile" buttons to the patients section list (currently generic SectionPage)
+### PatientMedication
+medication_name, dosage, status (active/discontinued), prescribing_doctor_id, notes
 
-### P2
-- Email verification on registration
-- Clinical features: prescriptions, appointments, medical history
-- Real-time medication alerts
-- Mobile-responsive improvements
-- Admin portal activation (create admin account via CLI, then enable the portal)
+### PgxRule (100 seeded)
+pair_number, gene, medication, high_risk_marker, clinical_impact, alert_action, risk_level, source, is_verified
 
-## Environment Variables (backend/.env)
-- `DATABASE_URL` — `postgresql+psycopg://qhs_app:...@localhost:5432/qhs_db`
-- `JWT_SECRET_KEY` — min 32 chars
-- `FRONTEND_URL` — preview/prod URL (used for CORS and password reset links)
-- `CORS_ORIGINS` — comma-separated additional origins
-- `COOKIE_SECURE` — `true` in production, `false` for plain HTTP dev
-- `SMTP_*` — email config (all empty until configured)
+## Prioritized Backlog
+
+### P0 (Critical — must fix before go-live)
+- None currently
+
+### P1 (High — user will notice)
+- Patient profile self-edit: DOB, blood group, city, state from patient's own dashboard
+- Allergy section: prompt to complete profile when key fields missing
+
+### P2 (Nice to have)
+- Prescriptions module with real data
+- PGx risk queue with real data
+- Clinical alerts based on actual interactions
+- Medicine schedule / adherence tracking
+- Appointment system
+- Audit logs (real activity trail)
+
+## Test Credentials
+- Doctor: drjohn@qhstest.com / Doctor@123!
+- Patient: alice@qhstest.com / Patient@123!
+- Admin: created via CLI only (`python backend/manage.py create-admin`)

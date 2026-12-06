@@ -148,6 +148,6 @@ class SectionResponse(BaseModel):
     title: str
     description: str
     is_demo: bool
-    notice: str
+    notice: str | None = None
     columns: list[SectionColumn]
     rows: list[dict[str, str]]

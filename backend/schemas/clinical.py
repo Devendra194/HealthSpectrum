@@ -173,10 +173,18 @@ class CompatibilityAlert(BaseModel):
     insufficient_data: bool  # True = gene not found in patient markers at all
 
 
+class AllergyAlert(BaseModel):
+    medication: str
+    allergen: str
+    severity: str   # mild | moderate | severe | life_threatening | unknown
+    reaction: str | None
+
+
 class CompatibilityResult(BaseModel):
     patient_id: str
     medications_checked: list[str]
     alerts: list[CompatibilityAlert]
+    allergy_alerts: list[AllergyAlert] = []
     no_data_medications: list[str]   # meds with zero pgx rules
     disclaimer: str = (
         "This is decision-support information only. "

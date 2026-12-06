@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Dna, Pill, TriangleAlert, ShieldCheck, Upload, Plus, Trash2, AlertTriangle, CheckCircle2, Info, Ban, ChevronRight } from "lucide-react";
+import { ArrowLeft, Dna, Pill, TriangleAlert, ShieldCheck, Upload, Plus, Trash2, AlertTriangle, CheckCircle2, Info, Ban, ChevronRight, FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
@@ -27,8 +27,11 @@ interface CompatibilityAlert {
   alert_action: string; clinical_impact: string; risk_level: string; source: string;
   matched: boolean; insufficient_data: boolean;
 }
+interface AllergyAlert {
+  medication: string; allergen: string; severity: string; reaction: string | null;
+}
 interface CompatibilityResult {
-  alerts: CompatibilityAlert[]; no_data_medications: string[]; medications_checked: string[];
+  alerts: CompatibilityAlert[]; allergy_alerts: AllergyAlert[]; no_data_medications: string[]; medications_checked: string[];
   disclaimer: string;
 }
 
@@ -364,7 +367,7 @@ function MedicationsTab({ profile, refetch }: { profile: PatientProfile; refetch
 
 // ── Compatibility tab ─────────────────────────────────────────────────────────
 
-function CompatibilityTab({ profile }: { profile: PatientProfile }) {
+function CompatibilityTab({ profile, onResult }: { profile: PatientProfile; onResult: (r: CompatibilityResult) => void }) {
   const [inputs, setInputs] = useState<string[]>(profile.medications.filter((m) => m.status === "active").map((m) => m.medication_name));
   const [newMed, setNewMed] = useState("");
   const [result, setResult] = useState<CompatibilityResult | null>(null);
@@ -376,6 +379,7 @@ function CompatibilityTab({ profile }: { profile: PatientProfile }) {
     try {
       const res = await apiPost<CompatibilityResult>("/clinical/check", { patient_id: profile.patient_id, medications: inputs });
       setResult(res);
+      onResult(res);
     } catch { toast.error("Check failed"); }
     finally { setChecking(false); }
   }
@@ -419,6 +423,31 @@ function CompatibilityTab({ profile }: { profile: PatientProfile }) {
             {result.disclaimer}
           </div>
 
+          {/* Allergy alerts */}
+          {result.allergy_alerts.length > 0 && (
+            <div className="space-y-2" data-testid="allergy-alerts-section">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-ink">Allergy Warnings</p>
+              {result.allergy_alerts.map((a, i) => (
+                <div key={i} className="rounded-xl border border-red-200 bg-red-50 p-4 space-y-1" data-testid={`allergy-alert-${i}`}>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Ban className="size-4 text-red-700 shrink-0" />
+                    <span className="font-semibold text-sm text-red-800">{a.medication}</span>
+                    <ChevronRight className="size-3 opacity-50 text-red-600" />
+                    <span className="text-sm font-medium text-red-700">Allergy: {a.allergen}</span>
+                    <Badge className="text-xs uppercase font-bold border border-red-300 bg-red-100 text-red-800">
+                      {a.severity}
+                    </Badge>
+                  </div>
+                  {a.reaction && (
+                    <div className="pl-6 text-xs text-red-700">
+                      <span className="font-semibold">Documented reaction: </span>{a.reaction}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
           {result.no_data_medications.length > 0 && (
             <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm">
               <p className="font-semibold text-gray-700 mb-1">No pharmacogenomic data</p>
@@ -426,46 +455,140 @@ function CompatibilityTab({ profile }: { profile: PatientProfile }) {
             </div>
           )}
 
-          {result.alerts.length === 0 && result.no_data_medications.length < result.medications_checked.length && (
+          {result.alerts.length === 0 && result.allergy_alerts.length === 0 && result.no_data_medications.length < result.medications_checked.length && (
             <div className="rounded-xl border border-teal/30 bg-teal/5 px-4 py-3 text-sm text-teal font-medium flex items-center gap-2" data-testid="compat-no-alerts">
               <CheckCircle2 className="size-4" /> No interactions flagged based on available genetic data.
             </div>
           )}
 
-          {result.alerts.sort((a, b) => (riskOrder[a.risk_level] ?? 5) - (riskOrder[b.risk_level] ?? 5)).map((alert, i) => {
-            const Icon = RISK_ICON[alert.risk_level] ?? Info;
-            return (
-              <div key={i} className={cn("rounded-xl border p-4 space-y-2", RISK_COLOR[alert.risk_level])} data-testid={`compat-alert-${i}`}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Icon className="size-4 shrink-0" />
-                  <span className="font-semibold text-sm">{alert.medication}</span>
-                  <ChevronRight className="size-3 opacity-50" />
-                  <span className="text-sm font-mono">{alert.gene}</span>
-                  <Badge className={cn("text-xs uppercase font-bold border", RISK_COLOR[alert.risk_level])}>{alert.risk_level}</Badge>
-                  {alert.insufficient_data && <Badge variant="outline" className="text-xs border-current opacity-70">Insufficient Data</Badge>}
-                </div>
-                <div className="grid gap-1 text-xs pl-6">
-                  <div><span className="font-semibold">Recommendation: </span>{alert.alert_action}</div>
-                  <div><span className="font-semibold">Clinical impact: </span>{alert.clinical_impact}</div>
-                  <div><span className="font-semibold">High-risk marker: </span>{alert.high_risk_marker}</div>
-                  {alert.variant_in_patient && <div><span className="font-semibold">Patient variant: </span>{alert.variant_in_patient}</div>}
-                  {alert.insufficient_data && <div className="italic opacity-80">Genetic data for {alert.gene} not on record — test result needed to confirm.</div>}
-                  <div className="opacity-70">Source: {alert.source}</div>
-                </div>
-              </div>
-            );
-          })}
+          {/* PGx alerts */}
+          {result.alerts.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-ink">Gene–Drug Interactions</p>
+              {result.alerts.sort((a, b) => (riskOrder[a.risk_level] ?? 5) - (riskOrder[b.risk_level] ?? 5)).map((alert, i) => {
+                const Icon = RISK_ICON[alert.risk_level] ?? Info;
+                return (
+                  <div key={i} className={cn("rounded-xl border p-4 space-y-2", RISK_COLOR[alert.risk_level])} data-testid={`compat-alert-${i}`}>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Icon className="size-4 shrink-0" />
+                      <span className="font-semibold text-sm">{alert.medication}</span>
+                      <ChevronRight className="size-3 opacity-50" />
+                      <span className="text-sm font-mono">{alert.gene}</span>
+                      <Badge className={cn("text-xs uppercase font-bold border", RISK_COLOR[alert.risk_level])}>{alert.risk_level}</Badge>
+                      {alert.insufficient_data && <Badge variant="outline" className="text-xs border-current opacity-70">Insufficient Data</Badge>}
+                    </div>
+                    <div className="grid gap-1 text-xs pl-6">
+                      <div><span className="font-semibold">Recommendation: </span>{alert.alert_action}</div>
+                      <div><span className="font-semibold">Clinical impact: </span>{alert.clinical_impact}</div>
+                      <div><span className="font-semibold">High-risk marker: </span>{alert.high_risk_marker}</div>
+                      {alert.variant_in_patient && <div><span className="font-semibold">Patient variant: </span>{alert.variant_in_patient}</div>}
+                      {alert.insufficient_data && <div className="italic opacity-80">Genetic data for {alert.gene} not on record — test result needed to confirm.</div>}
+                      <div className="opacity-70">Source: {alert.source}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
     </div>
   );
 }
 
+// ── PDF clinical summary ──────────────────────────────────────────────────────
+
+function downloadPdf(profile: PatientProfile, result: CompatibilityResult | null) {
+  const allergyRows = profile.allergies.map((a) =>
+    `<tr><td>${a.allergen}</td><td>${a.severity}</td><td>${a.reaction ?? "—"}</td></tr>`
+  ).join("");
+  const markerRows = profile.genetic_markers.map((m) =>
+    `<tr><td>${m.gene}</td><td>${m.variant}</td><td>${m.phenotype ?? "—"}</td></tr>`
+  ).join("");
+  const activeMeds = profile.medications.filter((m) => m.status === "active");
+  const medRows = activeMeds.map((m) =>
+    `<tr><td>${m.medication_name}</td><td>${m.dosage ?? "—"}</td></tr>`
+  ).join("");
+  const allergyAlertRows = (result?.allergy_alerts ?? []).map((a) =>
+    `<tr class="alert-allergy"><td>${a.medication}</td><td>Allergy: ${a.allergen}</td><td>${a.severity}</td><td>${a.reaction ?? "—"}</td></tr>`
+  ).join("");
+  const pgxAlertRows = (result?.alerts ?? []).filter((a) => !a.insufficient_data).map((a) =>
+    `<tr class="alert-${a.risk_level}"><td>${a.medication}</td><td>${a.gene} ${a.variant_in_patient ?? ""}</td><td>${a.risk_level.toUpperCase()}</td><td>${a.alert_action}</td></tr>`
+  ).join("");
+
+  const html = `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>QHS Clinical Summary — ${profile.name}</title>
+<style>
+  body{font-family:Arial,sans-serif;margin:40px;color:#1a2740;font-size:13px}
+  h1{color:#0a2540;border-bottom:2px solid #2d9d8f;padding-bottom:8px;font-size:22px}
+  h2{color:#2d9d8f;font-size:14px;margin-top:22px;margin-bottom:6px}
+  table{width:100%;border-collapse:collapse;margin-top:4px}
+  th,td{border:1px solid #d1dbe8;padding:7px 10px;text-align:left;font-size:12px}
+  th{background:#f0f4f8;font-weight:600}
+  .meta{color:#4a6080;font-size:12px;margin-bottom:16px}
+  .none{color:#8899aa;font-style:italic;font-size:12px;padding:4px 0}
+  .alert-allergy td{background:#fef2f2}
+  .alert-contraindicated td,.alert-high td{background:#fef2f2}
+  .alert-moderate td{background:#fffbeb}
+  .alert-low td,.alert-informational td{background:#f0f9ff}
+  .disclaimer{background:#fffbeb;border:1px solid #fcd34d;padding:10px 14px;border-radius:4px;font-size:11px;margin-top:24px;color:#78350f}
+  @page{margin:18mm}
+</style></head>
+<body>
+<h1>QHS Clinical Summary</h1>
+<div class="meta">
+  <strong>${profile.name}</strong> &nbsp;·&nbsp; ${profile.health_id}
+  &nbsp;·&nbsp; ${profile.age > 0 ? profile.age + " yrs" : "Age unknown"}
+  &nbsp;·&nbsp; ${profile.sex === "F" ? "Female" : "Male"}
+  &nbsp;·&nbsp; Blood group: ${profile.blood_group ?? "—"}
+  &nbsp;&nbsp;|&nbsp;&nbsp; Generated: ${new Date().toLocaleString()}
+</div>
+
+<h2>Genetic Markers (${profile.genetic_markers.length})</h2>
+${profile.genetic_markers.length === 0
+  ? '<p class="none">No genetic markers on record.</p>'
+  : `<table><tr><th>Gene</th><th>Variant</th><th>Phenotype</th></tr>${markerRows}</table>`}
+
+<h2>Allergies (${profile.allergies.length})</h2>
+${profile.allergies.length === 0
+  ? '<p class="none">No documented allergies.</p>'
+  : `<table><tr><th>Allergen</th><th>Severity</th><th>Reaction</th></tr>${allergyRows}</table>`}
+
+<h2>Active Medications (${activeMeds.length})</h2>
+${activeMeds.length === 0
+  ? '<p class="none">No active medications.</p>'
+  : `<table><tr><th>Medication</th><th>Dosage</th></tr>${medRows}</table>`}
+
+${result ? `
+<h2>Compatibility Flags</h2>
+${allergyAlertRows || pgxAlertRows
+  ? `<table><tr><th>Medication</th><th>Interaction</th><th>Severity / Level</th><th>Recommendation</th></tr>
+     ${allergyAlertRows}${pgxAlertRows}</table>`
+  : '<p class="none">No compatibility flags found for the checked medications.</p>'}
+` : ""}
+
+<div class="disclaimer">
+  <strong>Disclaimer:</strong> This summary is for clinical decision-support only.
+  It does not constitute a diagnosis, prescription, or dose recommendation.
+  Always apply clinical judgement. &mdash; QHS Platform
+</div>
+</body></html>`;
+
+  const win = window.open("", "_blank");
+  if (win) {
+    win.document.write(html);
+    win.document.close();
+    setTimeout(() => win.print(), 400);
+  }
+}
+
+
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function PatientProfile() {
   const { patientId } = useParams<{ patientId: string }>();
   const navigate = useNavigate();
+  const [compatResult, setCompatResult] = useState<CompatibilityResult | null>(null);
 
   const { data: profile, isPending, isError, refetch } = useQuery({
     queryKey: ["clinical", "patient", patientId],
@@ -506,6 +629,14 @@ export default function PatientProfile() {
           </div>
           <p className="text-sm text-muted-ink mt-0.5">{profile.age > 0 ? `${profile.age} years` : "Age unknown"} · {profile.sex === "F" ? "Female" : "Male"}{profile.city ? ` · ${profile.city}` : ""}</p>
         </div>
+        <button
+          onClick={() => downloadPdf(profile, compatResult)}
+          data-testid="download-pdf-btn"
+          className="inline-flex items-center gap-2 rounded-lg border border-soft-border bg-white px-4 py-2 text-sm font-semibold text-navy shadow-sm transition hover:border-teal hover:text-teal"
+        >
+          <FileDown className="size-4" />
+          Download PDF
+        </button>
       </div>
 
       {profile.is_demo && <DemoBanner />}
@@ -524,7 +655,7 @@ export default function PatientProfile() {
         <TabsContent value="genetics"><GeneticsTab profile={profile} refetch={refetch} /></TabsContent>
         <TabsContent value="allergies"><AllergiesTab profile={profile} refetch={refetch} /></TabsContent>
         <TabsContent value="medications"><MedicationsTab profile={profile} refetch={refetch} /></TabsContent>
-        <TabsContent value="compatibility"><CompatibilityTab profile={profile} /></TabsContent>
+        <TabsContent value="compatibility"><CompatibilityTab profile={profile} onResult={setCompatResult} /></TabsContent>
       </Tabs>
     </div>
   );

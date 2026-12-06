@@ -133,8 +133,7 @@ function SidebarNav({ role, onNavigate }: { role: AnyRole; onNavigate?: () => vo
         </div>
       ) : (
         <div className="m-3 rounded-xl border border-white/10 bg-white/5 p-3.5 text-xs text-[#BCCCDC]">
-          <DemoBadge className="mb-2" label="Prototype" />
-          <p>Clinical content shown here is synthetic demo data. Not for clinical use.</p>
+          <p>Patient data is stored securely in PostgreSQL. Not for prescribing decisions.</p>
         </div>
       )}
     </div>
