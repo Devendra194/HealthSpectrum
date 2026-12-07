@@ -1,0 +1,19 @@
+{
+  "summary": "Security/accessibility hardening regression. Only the two new test files were run: test_security_hardening.py + test_api_contract.py gave 21/21 passing. I checked the security headers on /api/health and on a 404, CORS rejection of a foreign origin (no wildcard), auth contract (422 empty body, generic 'Invalid email or password'), unauthed guards (/auth/me 401, /patients/me 404, /doctors 404, no tracebacks), and demo patient and doctor login over the API (200). Git diff over the last 3 commits shows no changes to routers, services, models or alembic. Frontend smoke: /login renders with QHS branding, labelled email and password inputs, Doctor/Patient toggle and the Sign in button. A UI login as demo.patient lands on /patient/dashboard. There, skip-to-main is the first Tab stop, main#main-content has role=main, nav has aria-label 'Patient workspace navigation', a header/banner is present and the sidebar renders Dashboard. No page errors.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [{"screen": "/login", "issues": ["Minor a11y enhancement (optional): Doctor/Patient role toggle buttons do not expose aria-pressed/radio semantics for the selected state", "Remember-me checkbox lacks data-testid (minor)"]}]
+  },
+  "test_report_links": ["/app/backend/tests/test_security_hardening.py", "/app/backend/tests/test_api_contract.py", "/app/test_reports/pytest/pytest_iter9.xml"],
+  "action_items": ["Optional: add aria-pressed (or role=radiogroup/radio + aria-checked) to login role toggle"],
+  "critical_code_review_comments": ["SecurityHeadersMiddleware uses setdefault so route-specific headers are preserved; HSTS is only sent outside development, which is good", "/docs returns 404 in the current env (conditional docs_url is active)"],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (21/21 new tests + manual header/CORS/auth checks)", "frontend": "100% smoke"},
+  "test_credentials": "demo.patient@qhs.example / QhsDemo#2026 (patient), demo.doctor@qhs.example / QhsDemo#2026 (doctor) from /app/memory/test_credentials.md. The 'Patient!234' password in the briefing is not in the credentials file and was not used.",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Frontend is Vite (no frontend/.env; uses VITE_API_BASE_URL). The older failing tests (test_auth_flow, test_medicine_schedule) were intentionally not run (out of scope)."
+}

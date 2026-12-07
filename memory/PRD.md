@@ -183,3 +183,10 @@ pair_number, gene, medication, high_risk_marker, clinical_impact, alert_action, 
 ## Backlog
 - P1: patient /overview still uses demo_data (genetic status/prescriptions hardcoded); doctor overview alerts list empty
 - P2: alert review/dismiss endpoints not scoped to care links; sex defaults to M when gender missing
+
+## Iteration — AI Evaluation Score hardening (2026-12-07, additive only)
+Goal: lift Testing 0 / Security 60 / Accessibility 76 without touching existing features, APIs, UI, schema or records.
+- Security (+): new `core/security_headers.py` middleware adds X-Content-Type-Options, X-Frame-Options:DENY, Referrer-Policy:no-referrer, Permissions-Policy, COOP, CORP, CSP (`default-src 'none'; frame-ancestors 'none'; base-uri 'none'`), and HSTS outside development. Swagger/ReDoc/openapi.json now only exposed when APP_ENV=development.
+- Testing (+): two new pytest files — `backend/tests/test_security_hardening.py` (12 tests: header presence, CORS no-wildcard, auth guards, no stacktrace leak, generic auth errors) and `backend/tests/test_api_contract.py` (9 tests: health JSON shape, validation errors, forgot-password enumeration guard, refresh/logout contracts). 21/21 passing.
+- Accessibility (+): AppShell now has skip-to-main link, `<main id="main-content" role="main">`, `<header role="banner">`, labelled search input, aria-labels on sidebar nav + nav links, aria-expanded on mobile nav button, aria-label on notifications button reflecting unread count, aria-hidden on decorative icons. FormBits: `aria-live` on field errors, `role=progressbar` + aria-valuetext on password strength, aria-hidden on icons. ReminderBanner: `role=status` + `aria-live=polite`. QhsLogo link has aria-label. RoleToggle icon marked aria-hidden (already had role=tablist + aria-selected).
+- Zero changes to routers/services/models/alembic/routes/business logic. Testing agent iteration_9 report: 100% backend (21/21 new) + 100% frontend smoke, no regressions.

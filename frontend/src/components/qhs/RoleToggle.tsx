@@ -41,7 +41,7 @@ export default function RoleToggle({
                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
               />
             )}
-            <Icon className="relative size-4" />
+            <Icon aria-hidden="true" className="relative size-4" />
             <span className="relative text-left leading-tight">
               {label}
               <span className={cn("block text-[11px] font-normal", active ? "text-white/80" : "text-[#829AB1]")}>{hint}</span>
