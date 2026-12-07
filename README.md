@@ -1,196 +1,248 @@
-# farm-ts
+# Quick Health Spectrum (QHS)
 
-Minimal split backend/frontend starter: **FastAPI + MongoDB** behind a
-**Vite + React 19 + TypeScript** frontend, joined by a small typed fetch layer
-over `/api`. This is a bare skeleton — no app features are implemented. Build on
-top of it.
+**One health profile. Connected care. Beyond geographical boundaries.**
 
-## Layout
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?logo=mongodb&logoColor=white) ![Status](https://img.shields.io/badge/Status-Hackathon%20Prototype-orange)
 
+QHS is a genomics-informed healthcare web application developed by **Team CodeHackers, KGCE**. It brings patient medical records, pharmacogenomic (PGx) screening, prescriptions and medication adherence into connected doctor and patient workspaces.
+
+## Problem statement
+
+- The same medication can affect different patients differently because of genetic variation and other clinical factors.
+- Medical reports, allergies and prescription histories can be fragmented across healthcare providers.
+- Patients visiting a new hospital may need to reconstruct their medical history, potentially delaying assessment and leading to unnecessary repeat investigations.
+- Following medication schedules and communicating adherence to doctors can be difficult.
+
+## Our solution
+
+QHS provides a portable health profile with a unique Health ID. A doctor can request access to an existing patient's profile, and the patient can approve or decline that request. Once authorized, the doctor can review the records available in QHS and use the rule-based screening tools to identify potential medication-related concerns.
+
+Our vision is to support continuity of care across hospitals, cities and countries. This prototype shares records between participating QHS accounts; it does not currently establish interoperability with external hospital systems or guarantee international clinical availability.
+
+## Key features
+
+| Doctor portal | Patient portal |
+| --- | --- |
+| Dashboard and linked patient list | Personal dashboard and Health ID |
+| Patient profiles and manual genetic marker entry | View personal genetic results and allergies |
+| Genetic report extraction from PDFs and images | Approve or decline doctor access requests |
+| Gene-drug and allergy compatibility screening | View prescriptions, download HTML and print |
+| PGx Risk Queue and Clinical Alerts | Daily/weekly medicine schedules and in-app reminders |
+| Prescription creation and status updates | Record taken, skipped or missed doses |
+| Medication schedule and adherence review | Reminder preferences and medication history |
+
+### Pharmacogenomics and clinical alerts
+
+The backend seeds a 100-entry gene-drug reference matrix attributed in the code to CPIC/PharmGKB. It compares recorded genetic variants and medication names using deterministic matching, checks documented allergies and selected drug-family relationships, and surfaces potential risks and missing genetic information. The alert service synchronizes findings with the PGx Risk Queue, supports review/dismissal notes and records audit events.
+
+### Genetic report extraction
+
+Doctors can upload genetic reports (up to 10 MB). PyMuPDF extracts text from text-based PDFs; Tesseract OCR extracts text from images. The parser identifies recognized genes, variants and phenotypes and returns extraction warnings for review. This is not a general-purpose medical profile extraction system; image-only PDFs may require conversion to images first.
+
+### Prescription and medication adherence
+
+Doctors enter medication details and dosage. Prescriptions are stored in the database and used to generate medication schedules. Patients can record dose status with timestamps, and doctors can review adherence. Unconfirmed doses can be flagged after a configurable window. Reminders are in-app only; no background push delivery is established. Patient prescription downloads are HTML, with browser printing (including Save as PDF where supported).
+
+### Access control and administration
+
+The code includes role-based doctor, patient and administrator access, bcrypt password hashing, JWT access tokens, refresh sessions, security headers, audit logs, doctor verification and administrator TOTP MFA support. Doctor-patient care links restrict clinical record access. Password recovery depends on configured email delivery.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    D[Doctor portal] --> F[React + TypeScript]
+    P[Patient portal] --> F
+    A[Admin console] --> F
+    F -->|REST /api| B[FastAPI]
+    B --> C[Authentication and care access]
+    B --> G[PGx and allergy screening]
+    B --> R[Report extraction]
+    B --> S[Prescriptions and schedules]
+    C --> M[(MongoDB)]
+    G --> M
+    S --> M
 ```
-farm-ts/
-  backend/   FastAPI + motor (async MongoDB) + Pydantic v2 — python, /root/.venv
-  frontend/  Vite + React 19 + Tailwind v4 + shadcn/ui (TypeScript strict)
-  tests/     Playwright e2e workspace (pre-scaffolded)
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, React Router |
+| UI and data fetching | Base UI, TanStack Query, Lucide, Recharts |
+| Backend | Python, FastAPI, Pydantic, Uvicorn |
+| Database | MongoDB, Motor, PyMongo |
+| Authentication | bcrypt, PyJWT, refresh sessions, TOTP |
+| Document processing | PyMuPDF, Tesseract OCR, Pillow |
+| Testing | pytest, HTTPX, Playwright |
+| Development | Emergent AI |
+
+## Repository structure
+
+```text
+HealthSpectrum-main/
+├── backend/
+│   ├── core/          # Configuration, database and security
+│   ├── models/        # MongoDB document models
+│   ├── routers/       # REST API endpoints
+│   ├── schemas/       # Request/response validation
+│   ├── services/      # Care access, schedules, audit and authentication
+│   ├── scripts/       # PGx reference and demo seeding
+│   ├── tests/         # Backend tests
+│   ├── manage.py      # Administrator CLI
+│   ├── requirements.txt
+│   └── server.py
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── lib/
+│   │   ├── pages/     # Doctor, patient and admin screens
+│   │   └── App.tsx
+│   ├── package.json
+│   └── vite.config.ts
+├── tests/             # Browser and end-to-end tests
+└── README.md
 ```
 
-## Running
+## Getting started
 
-Two separate processes, managed by supervisor in the pod (see "Pod conventions"
-below); to run them by hand from two terminals instead:
+### Prerequisites
+
+- Python 3.11+ (use a version compatible with the pinned dependencies)
+- Node.js compatible with Vite 8 (a recent Node 22 LTS release is recommended), Yarn
+- Running MongoDB instance
+- Tesseract OCR installed on the system and available on PATH for image extraction
+
+Clone this repository using the GitHub **Code** button and open the repository directory in your terminal.
+
+### 1. Configure the backend
 
 ```bash
-cd backend && uvicorn server:app --host 0.0.0.0 --port 8001 --reload   # http://localhost:8001
-cd frontend && yarn dev                                                # http://localhost:3000
+cd backend
+python -m venv .venv
+source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 ```
 
-## The `/api` proxy convention
+Create `backend/.env` with the following local-development configuration:
 
-Every backend route lives under `/api` (the backend mounts one
-`APIRouter(prefix="/api")`), and the frontend dev server
-(`frontend/vite.config.ts`) proxies `/api/*` to `http://localhost:8001`. So
-frontend code always calls a **relative** path — `apiGet("/status")` →
-`/api/status` — and never an absolute backend URL. The same code works in dev
-(via the Vite proxy) and in production (once both are served behind a single
-origin).
+```dotenv
+APP_ENV=development
+MONGO_URL=mongodb://localhost:27017
+DB_NAME=qhs
+JWT_SECRET_KEY=replace_with_a_random_secret_at_least_32_characters
+FRONTEND_URL=http://localhost:3000
+CORS_ORIGINS=http://localhost:3000
+COOKIE_SECURE=false
+```
 
-## Backend
+Generate a unique JWT secret with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. Never commit `.env`, credentials or real patient records. Use HTTPS and secure cookies outside local development.
 
-FastAPI, async throughout. `python` is the app venv interpreter
-(`/root/.venv/bin/python`); backend deps are pip-installed from
-`backend/requirements.txt`.
-
-- **Entry point**: `backend/server.py` — creates `app = FastAPI()`, creates
-  `api_router = APIRouter(prefix="/api")`, registers routes **on the router**,
-  and calls `app.include_router(api_router)` at the bottom. CORS middleware is
-  added from `CORS_ORIGINS`. Never hang a route directly off `app` — it would
-  land outside `/api` and the Vite proxy would not reach it.
-- **The route pattern** (copy `status` in `server.py`):
-  1. a Pydantic model per request body and per response
-     (`StatusCheckCreate` / `StatusCheck`);
-  2. an `async def` handler decorated with
-     `@api_router.post("/status", response_model=StatusCheck)`;
-  3. `await` the motor call inside it.
-  FastAPI validates the request against the Pydantic model before your handler
-  runs — a malformed body never reaches your code, it gets an automatic `422`
-  with a `{"detail": [...]}` body.
-- **Growing the backend**: as `server.py` gets crowded, move models to
-  `backend/models/` and routers to `backend/routers/` (one module per resource,
-  each exporting its own `APIRouter`, mounted from `server.py` via
-  `api_router.include_router(...)` or `app.include_router(...)` with the `/api`
-  prefix preserved).
-- **MongoDB**: import the shared handle — `from lib.db import client, db`
-  (`backend/lib/db.py` self-loads `.env` before reading env). Use it from
-  `server.py`, every router, and standalone scripts like `seed.py`; never
-  construct another `AsyncIOMotorClient`. Collections are attributes:
-  `await db.status_checks.insert_one(...)`, `await db.status_checks.find().to_list(1000)`.
-  Motor connects lazily, so importing `server` never blocks on Mongo. `pymongo`
-  is installed too if you need a sync client in a script.
-- **Ids**: documents use a string `id` (`uuid4`) field, not Mongo's `ObjectId`
-  — `ObjectId` is not JSON-serializable and leaks into response bodies. Keep the
-  `uuid4` default-factory pattern from `StatusCheck`.
-- **Config**: `backend/.env` — `MONGO_URL` (connection string), `DB_NAME`
-  (database name), `CORS_ORIGINS`. `server.py` loads it with `python-dotenv`
-  above its local imports, and `lib/db.py` self-loads it so standalone scripts
-  inherit it too. The pod runs `mongod` locally, so `MONGO_URL` points at
-  `localhost`. Add new secrets/config here; read them with `os.environ`.
-- **Dates**: `backend/lib/dates.py` — `today_iso(tz=None)`. The pod clock is
-  UTC; anchor "today" server-side with this, never with client-side date math.
-- **Interactive check**: `cd /app/backend && python -c 'import server'` catches
-  syntax/import errors without waiting for the supervisor log.
-
-## Frontend
-
-- Vite + React 19 + TypeScript strict, dev server on port `3000`.
-- Tailwind CSS v4 (via the `@tailwindcss/vite` plugin — no separate
-  `tailwind.config.js` needed) + shadcn/ui, initialized with the `base-nova`
-  style and `neutral` base color, `@` path alias (`@/*` → `src/*`) wired in both
-  `tsconfig.app.json`/`tsconfig.json` and `vite.config.ts`.
-- `react-router-dom` and `motion` are preinstalled — don't re-add them. `src/App.tsx`
-  is the `<Routes>` table and nothing else; screens live in `src/pages/*.tsx` and are
-  imported as `@/pages/<Name>`. `src/pages/Home.tsx` ships as the worked example. Add
-  a `<Route>` for every page you write, in the same edit that creates the page — a
-  page with no route is unreachable, and any URL without a matching `<Route>` renders a
-  **blank page** — `<Routes>` matches nothing and mounts nothing.
-- Components installed under `src/components/ui/`: button, card, input, label,
-  select, dialog, sheet, tabs, badge, calendar, sonner, textarea, table, popover,
-  dropdown-menu, checkbox. Add more with `npx shadcn@latest add <component>`.
-- `src/lib/api.ts` — the typed fetch layer: `apiGet<T>`, `apiPost<T>`,
-  `apiPut<T>`, `apiPatch<T>`, `apiDelete<T>`, all relative to base `/api`,
-  throwing `ApiError` (with `status` and the parsed body) on any non-2xx.
-  **Nothing infers across the Python boundary** — you declare the response type
-  yourself as a TS interface mirroring the endpoint's Pydantic model, and keeping
-  the two in sync is a manual discipline. When you change a Pydantic model,
-  change its TS interface in the same edit.
-- `src/pages/Home.tsx` is a minimal example of the wiring: TanStack Query's `useQuery`
-  with `apiGet<StatusCheck[]>("/status")` as the `queryFn`. It is a **non-blocking
-  connectivity probe**, not a proof of the round trip — the result is deliberately
-  discarded so the splash renders identically with no backend. `apiGet<T>` does no
-  runtime validation either; `T` is your assertion, not a check. See the
-  static-preview rule in `TEMPLATE.md` §4 for why no page may be gated on a fetch.
-
-## TypeScript
-
-`frontend/tsconfig.app.json` / `tsconfig.node.json` have `strict: true`. In the
-pod:
+Start the API:
 
 ```bash
-cd frontend && yarn typecheck
+uvicorn server:app --host 127.0.0.1 --port 8001 --reload
 ```
 
-— plain `tsc --noEmit` run from `frontend/` checks ZERO files (root tsconfig uses
-project references with `"files": []`) and exits 0 even with type errors. Always
-use `-b` for the frontend. Lint with `cd frontend && yarn lint` (oxlint).
+The application creates MongoDB indexes and seeds the PGx reference records at startup. Optional development-only demo accounts are seeded when `SEED_DEMO_PASSWORD` is configured; use synthetic data only.
 
-## Data fetching
+### 2. Start the frontend
 
-TanStack Query is wired: `QueryClientProvider` in `src/main.tsx`, `useQuery` demo
-in `src/pages/Home.tsx` (see above). Use `useQuery`/`useMutation`, not
-fetch-in-`useEffect`.
+In a second terminal, from the repository root:
 
-## Completion gate (tier 1)
+```bash
+cd frontend
+yarn install
+yarn dev
+```
 
-When the build is complete, run tier 1 once, all in the same turn: a curl smoke
-over the key `/api` endpoints (assert status AND a response field, plus one
-negative case), `cd frontend && yarn typecheck`, and ONE happy-path browser pass
-through the core user journey. Clean on all three → finish; any failure is a real
-bug — fix it, re-run the failed check, and escalate to the testing subagent.
-No routine typecheck/lint/smoke passes during the build — tier 1 runs exactly once.
+Open **http://localhost:3000**. Vite proxies `/api` requests to the backend on port 8001. For production hosting, configure a same-origin reverse proxy for the API and SPA route fallback. The frontend includes Emergent-specific development packages, which must be reachable during installation.
 
+### 3. Register and verify a doctor
+
+Register a doctor and a patient using the web interface. For a local demo, the administrator CLI supports doctor verification:
+
+```bash
+# From backend/, with the virtual environment active
+python manage.py set-doctor-status dr@example.org verified --reason "Local synthetic demo"
+```
+
+Use the actual registered email. Real-world verification requires checking professional credentials. The CLI also supports `create-admin`, `enable-admin-mfa` and `list-users`.
+
+## API overview
+
+Development Swagger documentation: http://localhost:8001/api/docs
+
+| API path prefix | Purpose |
+| --- | --- |
+| `/api/health` | Backend and database health |
+| `/api/auth` | Registration, authentication and sessions |
+| `/api/doctor` | Doctor profile and dashboard |
+| `/api/patient` | Patient records and care requests |
+| `/api/clinical` | Patient profiles, genetics, OCR, compatibility and care links |
+| `/api/alerts` | Clinical alerts and PGx risk queue |
+| `/api/prescriptions` | Prescription management |
+| `/api/medicine-schedule` | Medication schedules, dose logs and preferences |
+| `/api/admin` | Authorized administration |
+
+## Suggested demo workflow
+
+1. Register a patient and obtain their Health ID.
+2. Sign in as a verified doctor, locate the patient by Health ID and request access.
+3. Sign in as the patient and approve the request.
+4. Open the linked patient profile as the doctor; enter or extract genetic markers and review the results.
+5. Check medication compatibility and inspect clinical alerts and the PGx Risk Queue.
+6. Create a prescription with doctor-entered medication instructions.
+7. Sign in as the patient, review the prescription and medicine schedule, and record a dose status.
+8. Return to the doctor portal to review adherence.
 
 ## Testing
 
-Two lanes.
-
-**Backend (pytest)** — specs in `backend/tests/` as `test_*.py`, run with:
+With the API running against a disposable test database:
 
 ```bash
-cd /app/backend && pytest
+cd backend
+pytest
 ```
 
-`backend/pytest.ini` is canonical: `addopts = -n 2 --dist loadscope` (pytest-xdist,
-already parallel — do not pass your own `-n`) and `asyncio_mode = auto` (so
-`async def test_...` needs no marker). Serial is `-n 0`, **never**
-`-p no:xdist` (that errors, because `addopts` still passes `-n`/`--dist`).
-`backend/tests/conftest.py` is pre-scaffolded — a sync `client` fixture
-(`httpx.Client` rooted at `/api`), an async `aclient`, and an `api_url()` helper,
-all pointed at `BACKEND_URL` (default `http://localhost:8001`). Tests hit the
-live uvicorn process, so the app under test is the one the browser sees. Add
-app-specific fixtures below the marker; do not re-create the file.
+Frontend checks (from the repository root):
 
-**Frontend (Playwright)** — `/app/tests/` is pre-scaffolded:
-`playwright.config.ts` (canonical — edit the marked lines only; runs desktop
-on one worker, `PW_MOBILE=1` switches to mobile),
-`fixtures/helpers.ts`, and a `package.json` that resolves
-`@playwright/test@1.62.0` (node_modules baked into the image). Write specs into
-`tests/e2e/`. Do NOT re-create the config/helpers or install/upgrade playwright —
-matching Chromium browsers live at `/pw-browsers`.
+```bash
+cd frontend
+yarn typecheck
+yarn lint
+yarn build
+```
 
-The backend lane is pytest: this template's backend is Python, so `vitest` does
-not apply to it.
+The `tests/` directory also contains Playwright configuration and browser tests. Run with the frontend and backend available, after installing the test workspace dependencies and Chromium:
 
-## Pod conventions
+```bash
+cd tests
+yarn install
+yarn playwright install chromium
+yarn playwright test
+```
 
-This template runs under supervisord in the Emergent agent pod — supersedes any
-local-run instructions above.
+## Current limitations and future scope
 
-- Backend, frontend, and `mongod` are each a supervisor program. After code or
-  config changes, restart and wait for readiness:
+- Clinical rules are prototype reference data; their attribution and verification flags in code do not establish independent clinical validation. The matching algorithm is simplified and is not a comprehensive genotype/phenotype interpretation engine.
+- The current prescription API creates active prescriptions directly; a mandatory backend screening/approval and override workflow should be added before clinical use.
+- The AI Assistant is a placeholder and the Human Body page uses simulated content.
+- Native prescription PDF generation, background notifications, comprehensive document extraction, external EHR interoperability (e.g., HL7 FHIR), and production security/compliance validation are future improvements.
+- The current implementation uses MongoDB. PostgreSQL migration is not implemented in this snapshot, despite older documentation mentioning it.
 
-  ```bash
-  sudo supervisorctl restart frontend backend
-  until curl -sf -o /dev/null http://localhost:3000; do sleep 2; done
-  ```
+## Clinical and privacy disclaimer
 
-- Status, only after a restart you triggered:
-  `sudo supervisorctl status frontend backend`. Logs:
-  `/var/log/supervisor/backend.err.log`, `backend.out.log`,
-  `frontend.err.log`.
-- App in a browser: the pod's preview URL (frontend, port `3000`). Backend API
-  directly at port `8001`.
-- `mongod` runs locally in the pod (`--bind_ip_all`); `MONGO_URL` in
-  `backend/.env` points at `localhost`, no separate Mongo container.
-- Both dev servers hot-reload on file edits (uvicorn `--reload` for the backend,
-  Vite HMR for the frontend); no rebuild step needed for normal iteration. A
-  restart is still needed after changing `.env`, `requirements.txt`, or
-  `vite.config.ts`.
+**QHS is a hackathon research prototype, not a validated medical device or a substitute for professional clinical judgment.** It must not be used to make real prescribing decisions without independent validation. A missing alert does not establish medication safety. Existing records do not eliminate medically necessary repeat tests. Use synthetic data for demonstrations; production use requires appropriate privacy, security, consent and regulatory assessment.
+
+Reference resources: [CPIC](https://cpicpgx.org/) and [PharmGKB](https://www.pharmgkb.org/).
+
+## Team
+
+**Team CodeHackers — Konkan Gyanpeeth College of Engineering (KGCE)**
+
+*Our vision: Wherever you go, your health history goes with you.*
+
+## License
+
+No license file was included in the reviewed repository snapshot. The project owners should select and add a license before distributing it as open-source software.
