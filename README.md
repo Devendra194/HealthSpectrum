@@ -6,6 +6,36 @@
 
 QHS is a genomics-informed healthcare web application developed by **Team CodeHackers, KGCE**. It brings patient medical records, pharmacogenomic (PGx) screening, prescriptions and medication adherence into connected doctor and patient workspaces.
 
+
+
+
+
+## 🔐 Demo Login Credentials
+
+Explore Quick Health Spectrum (QHS) using the following demo accounts. No additional registration is required.
+
+### 🩺 Doctor Portal
+
+| Email | Password |
+|---|---|
+| bob@gmail.com | Bob@12345 |
+
+### 👤 Patient Portal
+
+| Email | Password |
+|---|---|
+| lavanya@gmail.com | Lavanya@123 |
+| abc@gmail.com | Abc@12345 |
+
+### How to Access
+
+1. Open the QHS web application.
+2. Select Doctor or Patient on the login page.
+3. Enter the corresponding demo credentials.
+4. Sign in and explore the available features.
+
+> **Note:** These accounts are intended exclusively for hackathon demonstrations, evaluation and testing. Do not upload real or confidential patient information.
+
 ## Problem statement
 
 - The same medication can affect different patients differently because of genetic variation and other clinical factors.
