@@ -1,81 +1,58 @@
-"""Clinical data models: PGx rules, patient genetic markers, allergies, medications."""
-import uuid
+"""Clinical data documents: PGx rules, patient genetic markers, allergies, medications."""
 from datetime import datetime
+from typing import ClassVar
 
-import sqlalchemy as sa
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from pydantic import Field
 
-from core.database import Base
-
-
-class PgxRule(Base):
-    __tablename__ = "pgx_rules"
-
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    pair_number: Mapped[int] = mapped_column(sa.Integer, nullable=False)
-    gene: Mapped[str] = mapped_column(sa.String(50), nullable=False, index=True)
-    medication: Mapped[str] = mapped_column(sa.String(200), nullable=False, index=True)
-    high_risk_marker: Mapped[str] = mapped_column(sa.String(300), nullable=False)
-    clinical_impact: Mapped[str] = mapped_column(sa.Text, nullable=False)
-    alert_action: Mapped[str] = mapped_column(sa.String(100), nullable=False)
-    # contraindicated | high | moderate | low | informational
-    risk_level: Mapped[str] = mapped_column(sa.String(20), nullable=False)
-    source: Mapped[str] = mapped_column(sa.String(100), nullable=False, server_default="CPIC/PharmGKB")
-    is_verified: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default=sa.true())
-    created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), server_default=sa.func.now())
+from models.base import Document, utcnow
 
 
-class PatientGeneticMarker(Base):
-    __tablename__ = "patient_genetic_markers"
+class PgxRule(Document):
+    collection: ClassVar[str] = "pgx_rules"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    patient_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), sa.ForeignKey("patients.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    gene: Mapped[str] = mapped_column(sa.String(50), nullable=False)
-    variant: Mapped[str] = mapped_column(sa.String(200), nullable=False)
-    phenotype: Mapped[str | None] = mapped_column(sa.String(100), nullable=True)
-    notes: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
-    confirmed_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
-    created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), server_default=sa.func.now())
-    updated_at: Mapped[datetime] = mapped_column(
-        sa.DateTime(timezone=True), server_default=sa.func.now(), onupdate=sa.func.now()
-    )
+    pair_number: int
+    gene: str
+    medication: str
+    high_risk_marker: str
+    clinical_impact: str
+    alert_action: str
+    risk_level: str  # contraindicated | high | moderate | low | informational
+    source: str = "CPIC/PharmGKB"
+    is_verified: bool = True
+    created_at: datetime = Field(default_factory=utcnow)
 
 
-class PatientAllergy(Base):
-    __tablename__ = "patient_allergies"
+class PatientGeneticMarker(Document):
+    collection: ClassVar[str] = "patient_genetic_markers"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    patient_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), sa.ForeignKey("patients.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    allergen: Mapped[str] = mapped_column(sa.String(200), nullable=False)
-    # mild | moderate | severe | life_threatening | unknown
-    severity: Mapped[str] = mapped_column(sa.String(20), nullable=False, server_default="unknown")
-    reaction: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
-    confirmed_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
-    created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), server_default=sa.func.now())
+    patient_id: str
+    gene: str
+    variant: str
+    phenotype: str | None = None
+    notes: str | None = None
+    confirmed_by: str | None = None
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
 
 
-class PatientMedication(Base):
-    __tablename__ = "patient_medications"
+class PatientAllergy(Document):
+    collection: ClassVar[str] = "patient_allergies"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    patient_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), sa.ForeignKey("patients.id", ondelete="CASCADE"), nullable=False, index=True
-    )
-    medication_name: Mapped[str] = mapped_column(sa.String(200), nullable=False)
-    dosage: Mapped[str | None] = mapped_column(sa.String(100), nullable=True)
-    # active | discontinued
-    status: Mapped[str] = mapped_column(sa.String(20), nullable=False, server_default="active")
-    prescribing_doctor_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
-    notes: Mapped[str | None] = mapped_column(sa.Text, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(sa.DateTime(timezone=True), server_default=sa.func.now())
+    patient_id: str
+    allergen: str
+    severity: str = "unknown"  # mild | moderate | severe | life_threatening | unknown
+    reaction: str | None = None
+    confirmed_by: str | None = None
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class PatientMedication(Document):
+    collection: ClassVar[str] = "patient_medications"
+
+    patient_id: str
+    medication_name: str
+    dosage: str | None = None
+    status: str = "active"  # active | discontinued
+    prescribing_doctor_id: str | None = None
+    notes: str | None = None
+    created_at: datetime = Field(default_factory=utcnow)

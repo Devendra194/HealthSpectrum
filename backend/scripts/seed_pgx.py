@@ -8,9 +8,7 @@ Safe to re-run: skips if pgx_rules already has rows.
 import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-import asyncio, uuid
-from sqlalchemy import text, select
-from core.database import SessionLocal
+import asyncio
 from models.clinical import PgxRule
 
 # ---------------------------------------------------------------------------
@@ -141,19 +139,12 @@ def _risk(action: str) -> str:
     return "informational"
 
 
-async def main() -> None:
-    async with SessionLocal() as db:
-        existing = await db.scalar(
-            __import__("sqlalchemy", fromlist=["select"]).select(
-                __import__("sqlalchemy", fromlist=["func"]).func.count()
-            ).select_from(PgxRule)
-        )
-        if existing and existing > 0:
-            print(f"pgx_rules already has {existing} rows — skipping seed.")
-            return
-        rules = [
+async def seed_pgx_rules(db) -> int:
+    existing = await PgxRule.count(db)
+    if existing:
+        return 0
+    rules = [
             PgxRule(
-                id=uuid.uuid4(),
                 pair_number=num,
                 gene=gene,
                 medication=drug,
@@ -165,10 +156,15 @@ async def main() -> None:
                 is_verified=True,
             )
             for num, gene, drug, marker, impact, action in _RAW
-        ]
-        db.add_all(rules)
-        await db.commit()
-        print(f"Seeded {len(rules)} PGx rules.")
+    ]
+    await PgxRule.col(db).insert_many([r.to_mongo() for r in rules])
+    return len(rules)
+
+
+async def main() -> None:
+    from core.database import db
+    n = await seed_pgx_rules(db)
+    print(f"Seeded {n} PGx rules." if n else "pgx_rules already populated — skipping seed.")
 
 
 if __name__ == "__main__":

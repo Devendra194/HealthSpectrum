@@ -11,9 +11,8 @@ import sys
 
 import pyotp
 import typer
-from sqlalchemy import select
 
-from core.database import SessionLocal, engine
+from core.database import client, db
 from core.security import hash_password
 from models import AccountStatus, User, UserRole, VerificationStatus
 from schemas.auth import clean_name, clean_phone, validate_password_strength
@@ -28,7 +27,7 @@ def _run(coro) -> None:
         try:
             await coro
         finally:
-            await engine.dispose()
+            client.close()
     asyncio.run(wrapper())
 
 
@@ -54,35 +53,31 @@ def create_admin(email: str, name: str = typer.Option(...), phone: str = typer.O
     password = _read_password()
 
     async def go():
-        async with SessionLocal() as db:
-            if await db.scalar(select(User.id).where(User.email == email)):
-                typer.echo(f"{email} already exists; not changed")
-                raise typer.Exit(1)
-            user = User(full_name=clean_name(name), email=email, phone_number=clean_phone(phone), role=UserRole.admin,
-                        password_hash=hash_password(password), account_status=AccountStatus.active, email_verified=True)
-            db.add(user)
-            await db.flush()
-            record_audit(db, event_type="admin.created", description="Administrator created via server CLI", actor=None, target=user)
-            await db.commit()
-            typer.echo(f"Admin {email} created. Sign in at /qhs-control/login")
+        if await User.col(db).find_one({"email": email}, {"_id": 1}):
+            typer.echo(f"{email} already exists; not changed")
+            raise typer.Exit(1)
+        user = User(full_name=clean_name(name), email=email, phone_number=clean_phone(phone), role=UserRole.admin,
+                    password_hash=hash_password(password), account_status=AccountStatus.active, email_verified=True)
+        await user.insert(db)
+        await record_audit(db, event_type="admin.created", description="Administrator created via server CLI", actor=None, target=user)
+        typer.echo(f"Admin {email} created. Sign in at /qhs-control/login")
     _run(go())
 
 
 @cli.command("enable-admin-mfa")
 def enable_admin_mfa(email: str):
     async def go():
-        async with SessionLocal() as db:
-            user = await db.scalar(select(User).where(User.email == email.strip().lower()))
-            if user is None or user.role != UserRole.admin:
-                typer.echo("No admin with that email")
-                raise typer.Exit(1)
-            secret = pyotp.random_base32()
-            user.mfa_secret, user.mfa_enabled = secret, True
-            await revoke_all_sessions(db, user)
-            record_audit(db, event_type="admin.mfa_enabled", description="TOTP MFA enabled via server CLI", actor=None, target=user)
-            await db.commit()
-            typer.echo(f"Add this to your authenticator app (shown once):\nsecret: {secret}\n"
-                       f"uri: {pyotp.TOTP(secret).provisioning_uri(name=user.email, issuer_name='QHS Admin')}")
+        user = await User.find_one(db, {"email": email.strip().lower()})
+        if user is None or user.role != UserRole.admin:
+            typer.echo("No admin with that email")
+            raise typer.Exit(1)
+        secret = pyotp.random_base32()
+        await revoke_all_sessions(db, user)
+        user.mfa_secret, user.mfa_enabled = secret, True
+        await user.save(db)
+        await record_audit(db, event_type="admin.mfa_enabled", description="TOTP MFA enabled via server CLI", actor=None, target=user)
+        typer.echo(f"Add this to your authenticator app (shown once):\nsecret: {secret}\n"
+                   f"uri: {pyotp.TOTP(secret).provisioning_uri(name=user.email, issuer_name='QHS Admin')}")
     _run(go())
 
 
@@ -93,31 +88,29 @@ def set_doctor_status(email: str, status: str, reason: str = typer.Option(...)):
         raise typer.Exit(1)
 
     async def go():
-        async with SessionLocal() as db:
-            user = await db.scalar(select(User).where(User.email == email.strip().lower()))
-            if user is None or user.doctor is None:
-                typer.echo("No doctor with that email")
-                raise typer.Exit(1)
-            prev = user.doctor.verification_status.value
-            user.doctor.verification_status = VerificationStatus(status)
-            user.doctor.verification_notes = reason
-            user.account_status = AccountStatus.suspended if status == "suspended" else AccountStatus.active
-            if status == "suspended":
-                await revoke_all_sessions(db, user)
-            record_audit(db, event_type=f"doctor.{status}", description="Doctor status changed via server CLI", actor=None,
-                         target=user, previous_status=prev, new_status=status, reason=reason)
-            await db.commit()
-            typer.echo(f"{email}: {prev} -> {status}")
+        user = await User.find_one(db, {"email": email.strip().lower()})
+        if user is None or user.doctor is None:
+            typer.echo("No doctor with that email")
+            raise typer.Exit(1)
+        prev = user.doctor.verification_status.value
+        if status == "suspended":
+            await revoke_all_sessions(db, user)
+        user.doctor.verification_status = VerificationStatus(status)
+        user.doctor.verification_notes = reason
+        user.account_status = AccountStatus.suspended if status == "suspended" else AccountStatus.active
+        await user.save(db)
+        await record_audit(db, event_type=f"doctor.{status}", description="Doctor status changed via server CLI", actor=None,
+                           target=user, previous_status=prev, new_status=status, reason=reason)
+        typer.echo(f"{email}: {prev} -> {status}")
     _run(go())
 
 
 @cli.command("list-users")
 def list_users():
     async def go():
-        async with SessionLocal() as db:
-            for u in (await db.scalars(select(User).order_by(User.created_at))).all():
-                extra = u.doctor.verification_status.value if u.doctor else (u.patient.health_id if u.patient else "")
-                typer.echo(f"{u.email:40} {u.role.value:8} {u.account_status.value:10} {extra}")
+        for u in await User.find(db, sort=[("created_at", 1)]):
+            extra = u.doctor.verification_status.value if u.doctor else (u.patient.health_id if u.patient else "")
+            typer.echo(f"{u.email:40} {u.role.value:8} {u.account_status.value:10} {extra}")
     _run(go())
 
 

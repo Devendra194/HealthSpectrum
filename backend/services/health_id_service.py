@@ -1,8 +1,8 @@
-"""QHS Health IDs (QHS-00184) from a PostgreSQL sequence; uniqueness is also enforced by a DB constraint."""
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import AsyncSession
+"""QHS Health IDs (QHS-00100, ...) from an atomic MongoDB counter; uniqueness is also enforced by an index."""
+from pymongo import ReturnDocument
 
 
-async def next_health_id(db: AsyncSession) -> str:
-    n = await db.scalar(text("SELECT nextval('patient_health_id_seq')"))
-    return f"QHS-{int(n):05d}"
+async def next_health_id(db) -> str:
+    row = await db.counters.find_one_and_update(
+        {"_id": "patient_health_id"}, {"$inc": {"seq": 1}}, upsert=True, return_document=ReturnDocument.AFTER)
+    return f"QHS-{99 + int(row['seq']):05d}"

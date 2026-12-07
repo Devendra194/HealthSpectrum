@@ -2,11 +2,10 @@ import logging
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
 from starlette.middleware.cors import CORSMiddleware
 
 from core.config import settings
-from core.database import SessionLocal, engine
+from core.database import client, db, init_indexes
 from core.security_headers import SecurityHeadersMiddleware
 from routers import admin as admin_router
 from routers import auth as auth_router
@@ -31,9 +30,16 @@ app = FastAPI(
 )
 
 
+@app.on_event("startup")
+async def _startup() -> None:
+    from services.seed import seed_all
+    await init_indexes()
+    await seed_all(db)
+
+
 @app.on_event("shutdown")
 async def _shutdown() -> None:
-    await engine.dispose()
+    client.close()
 
 
 @app.exception_handler(Exception)
@@ -48,8 +54,7 @@ api_router = APIRouter(prefix="/api")
 @api_router.get("/health", tags=["health"])
 async def health():
     try:
-        async with SessionLocal() as db:
-            await db.execute(text("SELECT 1"))
+        await db.command("ping")
         db_ok = True
     except Exception:  # noqa: BLE001
         db_ok = False

@@ -5,13 +5,10 @@ from datetime import datetime, timezone
 import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import exists, select
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from core.database import get_db
 from core.security import decode_access_token
-from models import AccountStatus, Doctor, Patient, RefreshSession, User, UserRole, VerificationStatus
+from models import AccountStatus, RefreshSession, User, UserRole, VerificationStatus
 
 bearer = HTTPBearer(auto_error=False)
 UNAUTHORIZED = HTTPException(status_code=401, detail="Not authenticated", headers={"WWW-Authenticate": "Bearer"})
@@ -20,28 +17,23 @@ UNAUTHORIZED = HTTPException(status_code=401, detail="Not authenticated", header
 async def get_current_user(
     request: Request,
     creds: HTTPAuthorizationCredentials | None = Depends(bearer),
-    db: AsyncSession = Depends(get_db),
+    db=Depends(get_db),
 ) -> User:
     if creds is None or creds.scheme.lower() != "bearer":
         raise UNAUTHORIZED
     try:
         payload = decode_access_token(creds.credentials)
-        user_id, family = uuid.UUID(payload["sub"]), uuid.UUID(payload["sid"])
+        user_id, family = str(uuid.UUID(payload["sub"])), str(uuid.UUID(payload["sid"]))
     except (jwt.PyJWTError, ValueError):
         raise UNAUTHORIZED
 
     now = datetime.now(timezone.utc)
-    live = await db.scalar(select(exists().where(
-        RefreshSession.family_id == family, RefreshSession.user_id == user_id,
-        RefreshSession.revoked_at.is_(None), RefreshSession.expires_at > now,
-    )))
+    live = await RefreshSession.col(db).find_one(
+        {"family_id": family, "user_id": user_id, "revoked_at": None, "expires_at": {"$gt": now}}, {"_id": 1}
+    )
     if not live:  # logged out, rotated-away family revoked, or expired
         raise UNAUTHORIZED
-    user = await db.scalar(
-        select(User).where(User.id == user_id).options(
-            selectinload(User.doctor), selectinload(User.patient)
-        )
-    )
+    user = await User.get(db, user_id)
     if user is None:
         raise UNAUTHORIZED
     if user.tokens_valid_after and user.tokens_valid_after.timestamp() > float(payload["iat"]):
@@ -53,7 +45,7 @@ async def get_current_user(
 
 
 def require_role(*roles: UserRole):
-    """Deny-by-default role gate; the role is read from PostgreSQL on every request, never from the client."""
+    """Deny-by-default role gate; the role is read from the database on every request, never from the client."""
     async def _checker(user: User = Depends(get_current_user)) -> User:
         if user.role not in roles:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You do not have access to this resource")

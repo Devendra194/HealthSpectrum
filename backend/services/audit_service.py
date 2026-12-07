@@ -1,6 +1,5 @@
-"""Append-only audit trail. Rows are staged on the caller's session and committed with the change."""
+"""Append-only audit trail."""
 from fastapi import Request
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from models import AuditLog, User
 
@@ -14,8 +13,8 @@ def client_ip(request: Request | None) -> str | None:
     return request.client.host[:45] if request.client else None
 
 
-def record_audit(
-    db: AsyncSession,
+async def record_audit(
+    db,
     *,
     event_type: str,
     description: str,
@@ -27,18 +26,16 @@ def record_audit(
     reason: str | None = None,
     request: Request | None = None,
 ) -> None:
-    db.add(
-        AuditLog(
-            user_id=actor.id if actor else None,
-            actor_email=actor.email if actor else None,
-            actor_role=actor.role.value if actor else None,
-            event_type=event_type,
-            event_description=description,
-            target_user_id=target.id if target else None,
-            target_email=target.email if target else target_email,
-            previous_status=previous_status,
-            new_status=new_status,
-            reason=reason,
-            ip_address=client_ip(request),
-        )
-    )
+    await AuditLog(
+        user_id=actor.id if actor else None,
+        actor_email=actor.email if actor else None,
+        actor_role=actor.role.value if actor else None,
+        event_type=event_type,
+        event_description=description,
+        target_user_id=target.id if target else None,
+        target_email=target.email if target else target_email,
+        previous_status=previous_status,
+        new_status=new_status,
+        reason=reason,
+        ip_address=client_ip(request),
+    ).insert(db)

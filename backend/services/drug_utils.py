@@ -32,7 +32,7 @@ def same_family(drug_a: str, drug_b: str) -> bool:
         return True
     for family in _DRUG_FAMILIES:
         a_match = any(al in m or m in al for m in family)
-        b_match = any(bl in m or m in al for m in family)
+        b_match = any(bl in m or m in bl for m in family)
         if a_match and b_match:
             return True
     return False

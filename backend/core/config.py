@@ -11,7 +11,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
 
     APP_ENV: str = "production"
-    DATABASE_URL: str
+    MONGO_URL: str
+    DB_NAME: str
+    SEED_DEMO_PASSWORD: str = ""
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 15

@@ -3,10 +3,7 @@ import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from pymongo.errors import DuplicateKeyError
 
 from core.config import settings
 from core.database import get_db
@@ -47,16 +44,8 @@ INVALID_CREDENTIALS = "Invalid email or password"
 DUPLICATE = "An account with this email already exists"
 
 
-async def load_user(db: AsyncSession, user: User) -> UserOut:
-    # Use a fresh SELECT with explicit eager loading.
-    # db.refresh() after a commit still causes MissingGreenlet on server-computed columns
-    # (updated_at has onupdate=func.now() which SQLAlchemy expires at flush time, not commit
-    # time, so expire_on_commit=False does not help).  A new query avoids that entirely.
-    fresh = await db.scalar(
-        select(User).where(User.id == user.id).options(
-            selectinload(User.doctor), selectinload(User.patient)
-        )
-    )
+async def load_user(db, user: User) -> UserOut:
+    fresh = await User.get(db, user.id)
     if fresh is None:
         raise HTTPException(status_code=500, detail="Session error")
     return UserOut.model_validate(fresh)
@@ -69,70 +58,65 @@ def _throttle_registration(request: Request) -> None:
     registrations.hit(key)
 
 
-async def _create_user(db: AsyncSession, body, role: UserRole) -> User:
-    if await db.scalar(select(User.id).where(User.email == body.email)):
+async def _new_user(db, body, role: UserRole) -> User:
+    if await User.col(db).find_one({"email": body.email}, {"_id": 1}):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=DUPLICATE)
-    user = User(full_name=body.full_name, email=body.email, phone_number=body.phone_number,
+    return User(full_name=body.full_name, email=body.email, phone_number=body.phone_number,
                 password_hash=hash_password(body.password), role=role, account_status=AccountStatus.active)
-    db.add(user)
-    await db.flush()
-    return user
 
 
-async def _commit_registration(db: AsyncSession) -> None:
+async def _insert_user(db, user: User) -> None:
     try:
-        await db.commit()
-    except IntegrityError:
-        await db.rollback()
+        await user.insert(db)
+    except DuplicateKeyError:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=DUPLICATE)
 
 
 @router.post("/register/patient", response_model=RegisterResponse, status_code=201)
-async def register_patient(body: PatientRegisterRequest, request: Request, db: AsyncSession = Depends(get_db)):
+async def register_patient(body: PatientRegisterRequest, request: Request, db=Depends(get_db)):
     _throttle_registration(request)
-    user = await _create_user(db, body, UserRole.patient)  # user + profile in one transaction
-    db.add(Patient(user_id=user.id, health_id=await next_health_id(db), date_of_birth=body.date_of_birth,
-                   gender=body.gender, blood_group=body.blood_group, emergency_contact=body.emergency_contact,
-                   city=body.city, state=body.state))
-    record_audit(db, event_type="user.registered", description="Patient self-registered", actor=None, target=user, request=request)
-    await _commit_registration(db)
-    return RegisterResponse(user=await load_user(db, user), message="Account created successfully. You can now sign in.",
+    user = await _new_user(db, body, UserRole.patient)  # user + embedded profile in one write
+    user.patient = Patient(user_id=user.id, health_id=await next_health_id(db), date_of_birth=body.date_of_birth,
+                           gender=body.gender, blood_group=body.blood_group, emergency_contact=body.emergency_contact,
+                           city=body.city, state=body.state)
+    await _insert_user(db, user)
+    await record_audit(db, event_type="user.registered", description="Patient self-registered", actor=None, target=user, request=request)
+    return RegisterResponse(user=UserOut.model_validate(user), message="Account created successfully. You can now sign in.",
                             requires_verification=False)
 
 
 @router.post("/register/doctor", response_model=RegisterResponse, status_code=201)
-async def register_doctor(body: DoctorRegisterRequest, request: Request, db: AsyncSession = Depends(get_db)):
+async def register_doctor(body: DoctorRegisterRequest, request: Request, db=Depends(get_db)):
     _throttle_registration(request)
-    user = await _create_user(db, body, UserRole.doctor)
-    db.add(Doctor(user_id=user.id, medical_registration_number=body.medical_registration_number,
-                  medical_council=body.medical_council, qualification=body.qualification,
-                  specialization=body.specialization, hospital_name=body.hospital_name,
-                  years_of_experience=body.years_of_experience, city=body.city, state=body.state,
-                  verification_status=VerificationStatus.verified))
-    record_audit(db, event_type="user.registered", description="Doctor self-registered",
-                 actor=None, target=user, request=request)
-    await _commit_registration(db)
+    user = await _new_user(db, body, UserRole.doctor)
+    user.doctor = Doctor(user_id=user.id, medical_registration_number=body.medical_registration_number,
+                         medical_council=body.medical_council, qualification=body.qualification,
+                         specialization=body.specialization, hospital_name=body.hospital_name,
+                         years_of_experience=body.years_of_experience, city=body.city, state=body.state,
+                         verification_status=VerificationStatus.verified)
+    await _insert_user(db, user)
+    await record_audit(db, event_type="user.registered", description="Doctor self-registered",
+                       actor=None, target=user, request=request)
     return RegisterResponse(
-        user=await load_user(db, user),
+        user=UserOut.model_validate(user),
         message="Account created successfully. You can now sign in.",
         requires_verification=False,
     )
 
 
 @router.post("/login", response_model=AuthResponse)
-async def login(body: LoginRequest, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
+async def login(body: LoginRequest, request: Request, response: Response, db=Depends(get_db)):
     key = f"{body.email}|{client_ip(request)}"
     if login_failures.is_limited(key):
         raise HTTPException(status_code=429, detail="Too many failed attempts. Please wait 15 minutes and try again.")
 
-    user = await db.scalar(select(User).where(User.email == body.email))
+    user = await User.find_one(db, {"email": body.email})
     password_ok = verify_password(body.password, user.password_hash if user else DUMMY_HASH)
     # Admin accounts never sign in here; respond exactly like a wrong password.
     if user is None or not password_ok or user.role == UserRole.admin:
         login_failures.hit(key)
-        record_audit(db, event_type="auth.login_failed", description="Invalid credentials", actor=None,
-                     target_email=body.email, request=request)
-        await db.commit()
+        await record_audit(db, event_type="auth.login_failed", description="Invalid credentials", actor=None,
+                           target_email=body.email, request=request)
         raise HTTPException(status_code=401, detail=INVALID_CREDENTIALS)
     login_failures.reset(key)
 
@@ -145,35 +129,32 @@ async def login(body: LoginRequest, request: Request, response: Response, db: As
                             "message": "This account is suspended. Please contact QHS support."})
 
     token, ttl = await start_session(db, user, response, body.remember_me)
-    user.last_login = datetime.now(timezone.utc)
-    record_audit(db, event_type="auth.login", description=f"Signed in (remember me: {'yes' if body.remember_me else 'no'})",
-                 actor=user, target=user, request=request)
-    await db.commit()
+    await User.col(db).update_one({"_id": user.id}, {"$set": {"last_login": datetime.now(timezone.utc)}})
+    await record_audit(db, event_type="auth.login", description=f"Signed in (remember me: {'yes' if body.remember_me else 'no'})",
+                       actor=user, target=user, request=request)
     return AuthResponse(access_token=token, expires_in=ttl, user=await load_user(db, user))
 
 
 @router.post("/refresh", response_model=AuthResponse)
-async def refresh(request: Request, response: Response, db: AsyncSession = Depends(get_db)):
+async def refresh(request: Request, response: Response, db=Depends(get_db)):
     raw = request.cookies.get(settings.REFRESH_COOKIE)
     if not raw:
         raise HTTPException(status_code=401, detail="No active session")
     check_csrf(request)
     user, token, ttl = await rotate_session(db, raw, response)
-    await db.commit()
-    return AuthResponse(access_token=token, expires_in=ttl, user=await load_user(db, user))
+    return AuthResponse(access_token=token, expires_in=ttl, user=UserOut.model_validate(user))
 
 
 @router.post("/logout", response_model=MessageResponse)
-async def logout(request: Request, response: Response, db: AsyncSession = Depends(get_db)):
+async def logout(request: Request, response: Response, db=Depends(get_db)):
     raw = request.cookies.get(settings.REFRESH_COOKIE)
     if raw:
         check_csrf(request)
         row = await family_for_refresh(db, raw)
         if row:
             await revoke_family(db, row.family_id)
-            user = await db.get(User, row.user_id)
-            record_audit(db, event_type="auth.logout", description="Signed out", actor=user, target=user, request=request)
-            await db.commit()
+            user = await User.get(db, row.user_id)
+            await record_audit(db, event_type="auth.logout", description="Signed out", actor=user, target=user, request=request)
     clear_cookies(response)
     return MessageResponse(message="Signed out successfully")
 
@@ -184,7 +165,7 @@ async def me(user: User = Depends(get_current_user)):
 
 
 @router.post("/forgot-password", response_model=ForgotPasswordResponse)
-async def forgot_password(body: ForgotPasswordRequest, request: Request, background: BackgroundTasks, db: AsyncSession = Depends(get_db)):
+async def forgot_password(body: ForgotPasswordRequest, request: Request, background: BackgroundTasks, db=Depends(get_db)):
     configured = settings.smtp_configured
     msg = ("If an account exists for that email, a password reset link has been sent." if configured else
            "Password recovery email is not available yet: this server has no email (SMTP) configuration. Please contact QHS support.")
@@ -192,30 +173,31 @@ async def forgot_password(body: ForgotPasswordRequest, request: Request, backgro
     if not configured or forgot_password_requests.is_limited(body.email):
         return result
     forgot_password_requests.hit(body.email)
-    user = await db.scalar(select(User).where(User.email == body.email))
+    user = await User.find_one(db, {"email": body.email})
     if user is None or user.account_status != AccountStatus.active:
         return result
     url = await issue_reset_link(db, user, settings.PASSWORD_RESET_EXPIRE_MINUTES)
-    record_audit(db, event_type="auth.password_reset_requested", description="Password reset link requested",
-                 actor=None, target=user, request=request)
-    await db.commit()
+    await record_audit(db, event_type="auth.password_reset_requested", description="Password reset link requested",
+                       actor=None, target=user, request=request)
     background.add_task(send_password_reset, user.email, user.full_name, url, settings.PASSWORD_RESET_EXPIRE_MINUTES)
     return result
 
 
 @router.post("/reset-password", response_model=MessageResponse)
-async def reset_password(body: ResetPasswordRequest, request: Request, db: AsyncSession = Depends(get_db)):
+async def reset_password(body: ResetPasswordRequest, request: Request, db=Depends(get_db)):
     now = datetime.now(timezone.utc)
-    record = await db.scalar(select(PasswordResetToken).where(PasswordResetToken.token_hash == hash_token(body.token)).with_for_update())
+    invalid = HTTPException(status_code=400, detail="This reset link is invalid or has expired. Please request a new one.")
+    record = await PasswordResetToken.find_one(db, {"token_hash": hash_token(body.token)})
     if record is None or record.used_at is not None or record.expires_at < now:
-        raise HTTPException(status_code=400, detail="This reset link is invalid or has expired. Please request a new one.")
-    user = await db.get(User, record.user_id)
+        raise invalid
+    user = await User.get(db, record.user_id)
     if user is None or user.account_status != AccountStatus.active:
         raise HTTPException(status_code=400, detail="This reset link is invalid or has expired.")
-    user.password_hash = hash_password(body.password)
-    record.used_at = now
+    # Atomic single-use claim.
+    if not await PasswordResetToken.col(db).find_one_and_update({"_id": record.id, "used_at": None}, {"$set": {"used_at": now}}):
+        raise invalid
+    await User.col(db).update_one({"_id": user.id}, {"$set": {"password_hash": hash_password(body.password), "updated_at": now}})
     await revoke_all_sessions(db, user)
-    record_audit(db, event_type="auth.password_reset", description="Password reset completed; all sessions revoked",
-                 actor=user, target=user, request=request)
-    await db.commit()
+    await record_audit(db, event_type="auth.password_reset", description="Password reset completed; all sessions revoked",
+                       actor=user, target=user, request=request)
     return MessageResponse(message="Your password has been reset. You can now sign in.")

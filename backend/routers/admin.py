@@ -1,20 +1,19 @@
 """Administrator API. Every route (except login) depends on require_admin: identity, role, status and session
-are re-validated against PostgreSQL per request. Admins manage accounts and verification only - no clinical data."""
+are re-validated against the database per request. Admins manage accounts and verification only - no clinical data."""
+import re
 import uuid
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Literal
 
 import pyotp
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
-from sqlalchemy import Date, String, and_, cast, func, or_, select, true
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.config import settings
 from core.database import get_db
 from core.rate_limit import admin_login_failures
 from core.security import DUMMY_HASH, verify_password
 from deps import require_admin
-from models import AccountStatus, AuditLog, Doctor, Patient, User, UserRole, VerificationStatus
+from models import AccountStatus, AuditLog, User, UserRole, VerificationStatus
 from routers.auth import load_user
 from schemas.admin import (
     AdminDashboard,
@@ -50,17 +49,16 @@ DOCTOR_TRANSITIONS = {
 
 
 @router.post("/login", response_model=AuthResponse)
-async def admin_login(body: AdminLoginRequest, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
+async def admin_login(body: AdminLoginRequest, request: Request, response: Response, db=Depends(get_db)):
     key = f"{body.email}|{client_ip(request)}"
     if admin_login_failures.is_limited(key):
         raise HTTPException(status_code=429, detail="Too many failed attempts. Please wait 15 minutes and try again.")
-    user = await db.scalar(select(User).where(User.email == body.email))
+    user = await User.find_one(db, {"email": body.email})
     ok = verify_password(body.password, user.password_hash if user else DUMMY_HASH)
     if user is None or not ok or user.role != UserRole.admin or user.account_status != AccountStatus.active:
         admin_login_failures.hit(key)
-        record_audit(db, event_type="admin.login_failed", description="Admin sign-in failed", actor=None,
-                     target_email=body.email, request=request)
-        await db.commit()
+        await record_audit(db, event_type="admin.login_failed", description="Admin sign-in failed", actor=None,
+                           target_email=body.email, request=request)
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
     if user.mfa_enabled and user.mfa_secret:
@@ -75,48 +73,39 @@ async def admin_login(body: AdminLoginRequest, request: Request, response: Respo
     admin_login_failures.reset(key)
 
     token, ttl = await start_session(db, user, response, remember_me=False)
-    user.last_login = datetime.now(timezone.utc)
-    record_audit(db, event_type="admin.login", description="Administrator signed in", actor=user, target=user, request=request)
-    await db.commit()
+    await User.col(db).update_one({"_id": user.id}, {"$set": {"last_login": datetime.now(timezone.utc)}})
+    await record_audit(db, event_type="admin.login", description="Administrator signed in", actor=user, target=user, request=request)
     return AuthResponse(access_token=token, expires_in=ttl, user=await load_user(db, user))
 
 
-def _day(col):
-    return cast(func.timezone("UTC", col), Date)
-
-
 @router.get("/dashboard", response_model=AdminDashboard)
-async def dashboard(admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
-    async def count(*conds) -> int:
-        return await db.scalar(select(func.count()).select_from(User).outerjoin(Doctor, Doctor.user_id == User.id).where(*conds)) or 0
-
+async def dashboard(admin: User = Depends(require_admin), db=Depends(get_db)):
     start = datetime.now(timezone.utc).date() - timedelta(days=29)
-    day = _day(User.created_at)
-    rows = (await db.execute(select(day, User.role, func.count()).where(day >= start, User.role != UserRole.admin)
-                             .group_by(day, User.role))).all()
+    start_dt = datetime.combine(start, time.min, tzinfo=timezone.utc)
     agg: dict = {}
-    for d, r, c in rows:
-        agg.setdefault(d, {})[r.value] = c
+    async for d in User.col(db).find({"created_at": {"$gte": start_dt}, "role": {"$ne": "admin"}}, {"created_at": 1, "role": 1}):
+        day = agg.setdefault(d["created_at"].astimezone(timezone.utc).date(), {})
+        day[d["role"]] = day.get(d["role"], 0) + 1
     regs = [TrendPoint(period=(start + timedelta(days=i)).isoformat(),
                        doctors=agg.get(start + timedelta(days=i), {}).get("doctor", 0),
                        patients=agg.get(start + timedelta(days=i), {}).get("patient", 0)) for i in range(30)]
-    recent = (await db.scalars(select(AuditLog).where(AuditLog.actor_role == "admin", AuditLog.event_type != "admin.login")
-                               .order_by(AuditLog.timestamp.desc()).limit(8))).all()
+    recent = await AuditLog.find(db, {"actor_role": "admin", "event_type": {"$ne": "admin.login"}},
+                                 sort=[("timestamp", -1)], limit=8)
     return AdminDashboard(
-        total_doctors=await count(User.role == UserRole.doctor),
-        total_patients=await count(User.role == UserRole.patient),
-        pending_doctors=await count(Doctor.verification_status == VerificationStatus.pending),
-        verified_doctors=await count(Doctor.verification_status == VerificationStatus.verified),
-        rejected_doctors=await count(Doctor.verification_status == VerificationStatus.rejected),
-        suspended_accounts=await count(User.role != UserRole.admin, User.account_status == AccountStatus.suspended),
+        total_doctors=await User.count(db, {"role": "doctor"}),
+        total_patients=await User.count(db, {"role": "patient"}),
+        pending_doctors=await User.count(db, {"doctor.verification_status": "pending"}),
+        verified_doctors=await User.count(db, {"doctor.verification_status": "verified"}),
+        rejected_doctors=await User.count(db, {"doctor.verification_status": "rejected"}),
+        suspended_accounts=await User.count(db, {"role": {"$ne": "admin"}, "account_status": "suspended"}),
         registrations_30d=regs,
         recent_admin_activity=[AuditLogOut.model_validate(a) for a in recent],
     )
 
 
-def _search(q: str, *extra):
-    like = f"%{q.strip().lower()}%"
-    return or_(func.lower(User.full_name).like(like), User.email.like(like), User.phone_number.like(like), *extra)
+def _search(q: str, *fields: str) -> dict:
+    rx = {"$regex": re.escape(q.strip()), "$options": "i"}
+    return {"$or": [{f: rx} for f in ("full_name", "email", "phone_number", *fields)]}
 
 
 def _doctor_out(u: User) -> AdminDoctorOut:
@@ -125,11 +114,14 @@ def _doctor_out(u: User) -> AdminDoctorOut:
     return out
 
 
-async def _doctor_page(db: AsyncSession, conds: list, page: int, page_size: int) -> DoctorPage:
-    where = and_(User.role == UserRole.doctor, *conds)
-    base = select(User).join(Doctor, Doctor.user_id == User.id).where(where)
-    total = await db.scalar(select(func.count()).select_from(base.subquery())) or 0
-    rows = (await db.scalars(base.order_by(User.created_at.desc()).offset((page - 1) * page_size).limit(page_size))).all()
+async def _page(db, query: dict, page: int, page_size: int) -> tuple[list[User], int]:
+    total = await User.count(db, query)
+    rows = await User.find(db, query, sort=[("created_at", -1)], skip=(page - 1) * page_size, limit=page_size)
+    return rows, total
+
+
+async def _doctor_page(db, conds: list[dict], page: int, page_size: int) -> DoctorPage:
+    rows, total = await _page(db, {"$and": [{"role": "doctor", "doctor.id": {"$exists": True}}, *conds]}, page, page_size)
     return DoctorPage(items=[_doctor_out(u) for u in rows], total=total, page=page, page_size=page_size)
 
 
@@ -140,26 +132,25 @@ async def list_doctors(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     admin: User = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    db=Depends(get_db),
 ):
     conds = []
     if verification != "all":
-        conds.append(Doctor.verification_status == VerificationStatus(verification))
+        conds.append({"doctor.verification_status": verification})
     if q.strip():
-        like = f"%{q.strip().lower()}%"
-        conds.append(_search(q, func.lower(Doctor.medical_registration_number).like(like), func.lower(Doctor.hospital_name).like(like)))
+        conds.append(_search(q, "doctor.medical_registration_number", "doctor.hospital_name"))
     return await _doctor_page(db, conds, page, page_size)
 
 
 @router.get("/doctors/pending", response_model=DoctorPage)
-async def pending_doctors(admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
-    return await _doctor_page(db, [Doctor.verification_status == VerificationStatus.pending], 1, 100)
+async def pending_doctors(admin: User = Depends(require_admin), db=Depends(get_db)):
+    return await _doctor_page(db, [{"doctor.verification_status": "pending"}], 1, 100)
 
 
 @router.patch("/doctors/{user_id}/status", response_model=AdminDoctorOut)
 async def update_doctor_status(user_id: uuid.UUID, body: DoctorStatusUpdate, request: Request,
-                               admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
-    user = await db.get(User, user_id, with_for_update=True)
+                               admin: User = Depends(require_admin), db=Depends(get_db)):
+    user = await User.get(db, user_id)
     if user is None or user.role != UserRole.doctor or user.doctor is None:
         raise HTTPException(status_code=404, detail="Doctor not found")
     doc = user.doctor
@@ -170,7 +161,7 @@ async def update_doctor_status(user_id: uuid.UUID, body: DoctorStatusUpdate, req
     now = datetime.now(timezone.utc)
     doc.verification_status = VerificationStatus(body.status)
     doc.verification_notes = body.reason
-    doc.verified_by, doc.verified_at = admin.id, now
+    doc.verified_by, doc.verified_at, doc.updated_at = admin.id, now, now
     if body.status == "suspended":
         user.account_status = AccountStatus.suspended
         await revoke_all_sessions(db, user)
@@ -180,11 +171,9 @@ async def update_doctor_status(user_id: uuid.UUID, body: DoctorStatusUpdate, req
         event = "doctor.reactivated" if prev == "suspended" else "doctor.verified"
     else:
         event = "doctor.rejected"
-    record_audit(db, event_type=event, description=f"Doctor verification status {prev} -> {body.status} (admin review, not medical-council verification)",
-                 actor=admin, target=user, previous_status=prev, new_status=body.status, reason=body.reason, request=request)
-    await db.commit()
-    await db.refresh(user)
-    await db.refresh(doc)
+    await user.save(db)
+    await record_audit(db, event_type=event, description=f"Doctor verification status {prev} -> {body.status} (admin review, not medical-council verification)",
+                       actor=admin, target=user, previous_status=prev, new_status=body.status, reason=body.reason, request=request)
     return _doctor_out(user)
 
 
@@ -195,23 +184,21 @@ async def list_patients(
     page: int = Query(1, ge=1),
     page_size: int = Query(20, ge=1, le=100),
     admin: User = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    db=Depends(get_db),
 ):
-    conds = [User.role == UserRole.patient]
+    conds: list[dict] = [{"role": "patient", "patient.id": {"$exists": True}}]
     if status != "all":
-        conds.append(User.account_status == AccountStatus(status))
+        conds.append({"account_status": status})
     if q.strip():
-        conds.append(_search(q, func.lower(Patient.health_id).like(f"%{q.strip().lower()}%")))
-    base = select(User).join(Patient, Patient.user_id == User.id).where(and_(*conds))
-    total = await db.scalar(select(func.count()).select_from(base.subquery())) or 0
-    rows = (await db.scalars(base.order_by(User.created_at.desc()).offset((page - 1) * page_size).limit(page_size))).all()
+        conds.append(_search(q, "patient.health_id"))
+    rows, total = await _page(db, {"$and": conds}, page, page_size)
     return PatientPage(items=[AdminPatientOut.model_validate(u) for u in rows], total=total, page=page, page_size=page_size)
 
 
 @router.patch("/patients/{user_id}/status", response_model=AdminPatientOut)
 async def update_patient_status(user_id: uuid.UUID, body: PatientStatusUpdate, request: Request,
-                                admin: User = Depends(require_admin), db: AsyncSession = Depends(get_db)):
-    user = await db.get(User, user_id, with_for_update=True)
+                                admin: User = Depends(require_admin), db=Depends(get_db)):
+    user = await User.get(db, user_id)
     if user is None or user.role != UserRole.patient:
         raise HTTPException(status_code=404, detail="Patient not found")
     prev = user.account_status.value
@@ -220,11 +207,10 @@ async def update_patient_status(user_id: uuid.UUID, body: PatientStatusUpdate, r
     user.account_status = AccountStatus(body.account_status)
     if body.account_status == "suspended":
         await revoke_all_sessions(db, user)
-    record_audit(db, event_type="patient.suspended" if body.account_status == "suspended" else "patient.reactivated",
-                 description=f"Patient account status {prev} -> {body.account_status}", actor=admin, target=user,
-                 previous_status=prev, new_status=body.account_status, reason=body.reason, request=request)
-    await db.commit()
-    await db.refresh(user)
+    await user.save(db)
+    await record_audit(db, event_type="patient.suspended" if body.account_status == "suspended" else "patient.reactivated",
+                       description=f"Patient account status {prev} -> {body.account_status}", actor=admin, target=user,
+                       previous_status=prev, new_status=body.account_status, reason=body.reason, request=request)
     return AdminPatientOut.model_validate(user)
 
 
@@ -237,27 +223,27 @@ async def audit_logs(
     page: int = Query(1, ge=1),
     page_size: int = Query(25, ge=1, le=100),
     admin: User = Depends(require_admin),
-    db: AsyncSession = Depends(get_db),
+    db=Depends(get_db),
 ):
     if date_from and date_to and date_from > date_to:
         raise HTTPException(status_code=422, detail="date_from must be on or before date_to")
-    conds = []
+    query: dict = {}
     if q.strip():
-        like = f"%{q.strip().lower()}%"
-        conds.append(or_(func.lower(AuditLog.actor_email).like(like), func.lower(AuditLog.target_email).like(like),
-                         cast(AuditLog.target_user_id, String).like(like)))
+        rx = {"$regex": re.escape(q.strip()), "$options": "i"}
+        query["$or"] = [{"actor_email": rx}, {"target_email": rx}, {"target_user_id": rx}]
     if event_type:
         if event_type not in EVENT_TYPES:
             raise HTTPException(status_code=422, detail="Unknown event type")
-        conds.append(AuditLog.event_type == event_type)
+        query["event_type"] = event_type
+    ts: dict = {}
     if date_from:
-        conds.append(AuditLog.timestamp >= datetime.combine(date_from, time.min, tzinfo=timezone.utc))
+        ts["$gte"] = datetime.combine(date_from, time.min, tzinfo=timezone.utc)
     if date_to:
-        conds.append(AuditLog.timestamp < datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=timezone.utc))
-    where = and_(*conds) if conds else true()
-    total = await db.scalar(select(func.count()).select_from(AuditLog).where(where)) or 0
-    rows = (await db.scalars(select(AuditLog).where(where).order_by(AuditLog.timestamp.desc())
-                             .offset((page - 1) * page_size).limit(page_size))).all()
+        ts["$lt"] = datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=timezone.utc)
+    if ts:
+        query["timestamp"] = ts
+    total = await AuditLog.count(db, query)
+    rows = await AuditLog.find(db, query, sort=[("timestamp", -1)], skip=(page - 1) * page_size, limit=page_size)
     return AuditLogPage(items=[AuditLogOut.model_validate(a) for a in rows], total=total, page=page,
                         page_size=page_size, available_event_types=EVENT_TYPES)
 

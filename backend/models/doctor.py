@@ -1,13 +1,9 @@
 import enum
-import uuid
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, String, Text, func
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from pydantic import Field
 
-from core.database import Base
-from models.user import _enum
+from models.base import Embedded, new_id, utcnow
 
 
 class VerificationStatus(str, enum.Enum):
@@ -17,31 +13,20 @@ class VerificationStatus(str, enum.Enum):
     suspended = "suspended"
 
 
-class Doctor(Base):
-    __tablename__ = "doctors"
-    __table_args__ = (CheckConstraint("years_of_experience BETWEEN 0 AND 70", name="ck_doctors_experience"),)
-
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True
-    )
-    medical_registration_number: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
-    medical_council: Mapped[str] = mapped_column(String(150), nullable=False)
-    qualification: Mapped[str] = mapped_column(String(150), nullable=False)
-    specialization: Mapped[str] = mapped_column(String(150), nullable=False)
-    hospital_name: Mapped[str] = mapped_column(String(200), nullable=False)
-    years_of_experience: Mapped[int] = mapped_column(Integer, nullable=False)
-    city: Mapped[str] = mapped_column(String(100), nullable=False)
-    state: Mapped[str] = mapped_column(String(100), nullable=False)
-    verification_status: Mapped[VerificationStatus] = mapped_column(
-        _enum(VerificationStatus, "verification_status"), nullable=False, server_default="pending", index=True
-    )
-    verification_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    verified_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
-    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
-    )
-
-    user: Mapped["User"] = relationship(back_populates="doctor", foreign_keys=[user_id])  # noqa: F821
+class Doctor(Embedded):
+    id: str = Field(default_factory=new_id)
+    user_id: str
+    medical_registration_number: str
+    medical_council: str
+    qualification: str
+    specialization: str
+    hospital_name: str
+    years_of_experience: int = Field(ge=0, le=70)
+    city: str
+    state: str
+    verification_status: VerificationStatus = VerificationStatus.pending
+    verification_notes: str | None = None
+    verified_by: str | None = None
+    verified_at: datetime | None = None
+    created_at: datetime = Field(default_factory=utcnow)
+    updated_at: datetime = Field(default_factory=utcnow)
