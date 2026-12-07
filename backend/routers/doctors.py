@@ -118,8 +118,9 @@ async def doctor_overview(
 
 @router.get("/sections/{key}", response_model=SectionResponse)
 async def doctor_section(key: str, user: User = Depends(require_doctor), db=Depends(get_db)):
+    scope = await linked_patient_ids(db, user.id)
     if key == "patients":
-        users = await User.find(db, {"patient.id": {"$exists": True}}, sort=[("full_name", 1)])
+        users = await User.find(db, {"patient.id": {"$in": scope}}, sort=[("full_name", 1)])
         g_counts = await genetic_counts(db, [u.patient.id for u in users])
         return SectionResponse(
             key=key,
@@ -155,7 +156,7 @@ async def doctor_section(key: str, user: User = Depends(require_doctor), db=Depe
         "medicine-schedule": ("Medicine Schedule", [_col("info", "Status")]),
     }
     if key == "audit-logs":
-        logs = await AuditLog.find(db, sort=[("timestamp", -1)], limit=100)
+        logs = await AuditLog.find(db, {"user_id": user.id}, sort=[("timestamp", -1)], limit=100)
         actor_ids = [l.user_id for l in logs if l.user_id and not l.actor_email]
         emails = {u.id: u.email for u in await User.find(db, {"_id": {"$in": actor_ids}})} if actor_ids else {}
         return SectionResponse(
@@ -174,7 +175,7 @@ async def doctor_section(key: str, user: User = Depends(require_doctor), db=Depe
             ],
         )
     if key == "prescriptions":
-        rxs = await Prescription.find(db, sort=[("created_at", -1)], limit=50)
+        rxs = await Prescription.find(db, {"patient_id": {"$in": scope}}, sort=[("created_at", -1)], limit=50)
         pats = await patient_users(db, [rx.patient_id for rx in rxs])
         rxs = [rx for rx in rxs if rx.patient_id in pats]
         return SectionResponse(

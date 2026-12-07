@@ -2,7 +2,7 @@
 
 ## Original Problem Statement
 Build a fully functional QHS (Quick Health Spectrum) platform for genomics-informed healthcare:
-- Doctor + Patient login and registration using FastAPI + PostgreSQL
+- Doctor + Patient login and registration using FastAPI + MongoDB (migrated from PostgreSQL 2026-12-07)
 - Preserve existing React TypeScript UI; no redesign, no paid APIs
 - Patient profiles with clinical data: genetics, allergies, medications, prescriptions
 - PDF/image lab report OCR auto-fill with doctor review before saving
@@ -19,7 +19,7 @@ Build a fully functional QHS (Quick Health Spectrum) platform for genomics-infor
 ## Architecture
 - **Frontend**: React + TypeScript + Vite + Tailwind + shadcn/ui
 - **Backend**: FastAPI (Python) + SQLAlchemy (async) + Alembic
-- **Database**: PostgreSQL (via `DATABASE_URL` env var)
+- **Database**: MongoDB (Emergent-managed, via `MONGO_URL` + `DB_NAME`; Motor async driver)
 - **Auth**: JWT (access + refresh tokens), bcrypt password hashing
 
 ## Key Routes
@@ -190,3 +190,17 @@ Goal: lift Testing 0 / Security 60 / Accessibility 76 without touching existing 
 - Testing (+): two new pytest files — `backend/tests/test_security_hardening.py` (12 tests: header presence, CORS no-wildcard, auth guards, no stacktrace leak, generic auth errors) and `backend/tests/test_api_contract.py` (9 tests: health JSON shape, validation errors, forgot-password enumeration guard, refresh/logout contracts). 21/21 passing.
 - Accessibility (+): AppShell now has skip-to-main link, `<main id="main-content" role="main">`, `<header role="banner">`, labelled search input, aria-labels on sidebar nav + nav links, aria-expanded on mobile nav button, aria-label on notifications button reflecting unread count, aria-hidden on decorative icons. FormBits: `aria-live` on field errors, `role=progressbar` + aria-valuetext on password strength, aria-hidden on icons. ReminderBanner: `role=status` + `aria-live=polite`. QhsLogo link has aria-label. RoleToggle icon marked aria-hidden (already had role=tablist + aria-selected).
 - Zero changes to routers/services/models/alembic/routes/business logic. Testing agent iteration_9 report: 100% backend (21/21 new) + 100% frontend smoke, no regressions.
+
+
+### Phase 7 — Migrated PostgreSQL -> MongoDB (2026-12-07)
+- User request: "shift the backend and database from PostgreSQL to emergents". Choices: fresh start with sample data, keep all features/screens identical.
+- Replaced SQLAlchemy/Alembic/psycopg with Motor. `models/base.py` Document base (UUID string `_id`, dates as ISO strings). Doctor/Patient profiles embedded in `users`.
+- Indexes created on startup (`core/database.py`), 100 PGx rules + dev demo accounts seeded (`services/seed.py`). Health IDs from atomic `counters` collection.
+- Same API shapes. Fixes: allergy family-match typo (drug_utils), save-genetics/allergies/meds now insert-then-delete, alert review/dismiss scoped to linked patients, doctor sections (patients/prescriptions/audit-logs) scoped to the doctor.
+- Admin created via `python manage.py create-admin` (see test_credentials.md).
+
+## Backlog (from review iteration_1)
+- P0: doctor self-registration auto-verified (no admin approval); rejected doctors keep clinical access
+- P1: compatibility check not run automatically when issuing prescriptions; PGx allele matching too loose (e.g. HLA-B *57:02 vs *57:01)
+- P1: patient dashboard overview still returns empty clinical lists; reviewed/dismissed alerts never reopen; allergy severity edits not reflected in existing alerts
+- P2: SMTP not configured (password reset email unavailable); schedule times for "every 6h" are not evenly spaced

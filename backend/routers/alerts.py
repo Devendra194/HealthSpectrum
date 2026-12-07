@@ -208,7 +208,7 @@ async def pgx_queue(
 
 async def _decide(db, alert_id: str, body: ReviewRequest, doctor: User, new_status: str, verb: str) -> AlertOut:
     alert = await ClinicalAlert.get(db, alert_id)
-    if not alert:
+    if not alert or alert.patient_id not in await linked_patient_ids(db, doctor.id):
         raise HTTPException(status_code=404, detail="Alert not found")
     alert.status = new_status
     alert.review_notes = body.notes

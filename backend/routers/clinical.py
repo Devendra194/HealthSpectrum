@@ -91,9 +91,10 @@ async def _build_profile(db, pat: Patient, user: User) -> PatientProfileOut:
 
 
 async def _replace(db, model, patient_id: str, docs: list) -> None:
-    await model.col(db).delete_many({"patient_id": patient_id})
+    # Insert the new set first so a failed write never leaves the patient with no records.
     if docs:
         await model.col(db).insert_many([d.to_mongo() for d in docs])
+    await model.col(db).delete_many({"patient_id": patient_id, "_id": {"$nin": [d.id for d in docs]}})
 
 
 # ---------------------------------------------------------------------------
