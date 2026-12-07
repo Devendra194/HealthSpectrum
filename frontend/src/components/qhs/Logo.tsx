@@ -14,7 +14,7 @@ export function QhsMark({ className }: { className?: string }) {
 
 export function QhsLogo({ inverse = false, to = "/login" }: { inverse?: boolean; to?: string }) {
   return (
-    <Link to={to} className="flex items-center gap-3" data-testid="qhs-logo-link">
+    <Link to={to} className="flex items-center gap-3" data-testid="qhs-logo-link" aria-label="Quick Health Spectrum home">
       <QhsMark />
       <div className="leading-tight">
         <div className={cn("font-heading text-lg font-extrabold tracking-tight", inverse ? "text-white" : "text-navy")}>

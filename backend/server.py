@@ -7,6 +7,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from core.config import settings
 from core.database import SessionLocal, engine
+from core.security_headers import SecurityHeadersMiddleware
 from routers import admin as admin_router
 from routers import auth as auth_router
 from routers import clinical as clinical_router
@@ -24,9 +25,9 @@ app = FastAPI(
     version="1.0.0",
     description="Authentication, registration and role-based access. Send `Authorization: Bearer <access_token>`; "
                 "the refresh token lives in an HttpOnly cookie used by POST /api/auth/refresh.",
-    docs_url="/api/docs",
-    redoc_url="/api/redoc",
-    openapi_url="/api/openapi.json",
+    docs_url="/api/docs" if settings.is_development else None,
+    redoc_url="/api/redoc" if settings.is_development else None,
+    openapi_url="/api/openapi.json" if settings.is_development else None,
 )
 
 
@@ -73,5 +74,6 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "PUT", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization", "X-CSRF-Token"],
 )
+app.add_middleware(SecurityHeadersMiddleware)
 
 app.include_router(api_router)

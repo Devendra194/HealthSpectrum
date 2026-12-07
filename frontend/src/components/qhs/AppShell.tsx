@@ -96,13 +96,14 @@ function SidebarNav({ role, onNavigate }: { role: AnyRole; onNavigate?: () => vo
           </div>
         </div>
       </div>
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2" data-testid="sidebar-nav">
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-2" data-testid="sidebar-nav" aria-label={`${WORKSPACE[role]} navigation`}>
         {items.map(({ to, label, Icon, testId }) => (
           <NavLink
             key={to}
             to={to}
             onClick={onNavigate}
             data-testid={testId}
+            aria-label={label}
             className={({ isActive }) =>
               cn(
                 "group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-[background-color,color] duration-150",
@@ -112,8 +113,8 @@ function SidebarNav({ role, onNavigate }: { role: AnyRole; onNavigate?: () => vo
           >
             {({ isActive }) => (
               <>
-                <span className={cn("absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[#4FD1C5] transition-opacity", isActive ? "opacity-100" : "opacity-0")} />
-                <Icon className={cn("size-[18px] shrink-0", isActive ? "text-[#4FD1C5]" : "text-[#829AB1] group-hover:text-[#4FD1C5]")} />
+                <span aria-hidden="true" className={cn("absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[#4FD1C5] transition-opacity", isActive ? "opacity-100" : "opacity-0")} />
+                <Icon aria-hidden="true" className={cn("size-[18px] shrink-0", isActive ? "text-[#4FD1C5]" : "text-[#829AB1] group-hover:text-[#4FD1C5]")} />
                 {label}
               </>
             )}
@@ -173,12 +174,12 @@ function Notifications({ role }: { role: AnyRole }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         data-testid="notifications-button"
-        aria-label="Notifications"
+        aria-label={`Notifications${count > 0 ? ` (${count} unread)` : ""}`}
         className="relative grid size-10 place-items-center rounded-lg border border-soft-border bg-white text-navy transition-colors hover:border-teal hover:text-teal"
       >
-        <Bell className="size-[18px]" />
+        <Bell aria-hidden="true" className="size-[18px]" />
         {count > 0 && (
-          <span data-testid="notifications-count" className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-[#E12D39] px-1 text-[10px] font-bold text-white">
+          <span data-testid="notifications-count" aria-hidden="true" className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-[#E12D39] px-1 text-[10px] font-bold text-white">
             {count}
           </span>
         )}
@@ -238,7 +239,14 @@ export default function AppShell({ role }: { role: AnyRole }) {
 
   return (
     <div className="flex min-h-screen bg-page">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 lg:block" data-testid="sidebar">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-navy focus:px-3 focus:py-2 focus:text-white"
+        data-testid="skip-to-main"
+      >
+        Skip to main content
+      </a>
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 lg:block" data-testid="sidebar" aria-label="Primary">
         <SidebarNav role={role} />
       </aside>
 
@@ -250,14 +258,15 @@ export default function AppShell({ role }: { role: AnyRole }) {
       </Sheet>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-soft-border bg-white/85 px-4 py-3 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-soft-border bg-white/85 px-4 py-3 backdrop-blur-md sm:px-6" role="banner">
           <button
             onClick={() => setMobileOpen(true)}
             aria-label="Open navigation"
+            aria-expanded={mobileOpen}
             data-testid="mobile-nav-button"
             className="grid size-10 place-items-center rounded-lg border border-soft-border text-navy lg:hidden"
           >
-            <Menu className="size-5" />
+            <Menu aria-hidden="true" className="size-5" />
           </button>
           <div className="flex items-center gap-2 lg:hidden">
             <QhsMark className="size-8" />
@@ -265,13 +274,18 @@ export default function AppShell({ role }: { role: AnyRole }) {
           </div>
 
           {role !== "patient" ? (
-            <form onSubmit={onSearch} className="relative hidden max-w-md flex-1 md:block" role="search">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#9FB3C8]" />
+            <form onSubmit={onSearch} className="relative hidden max-w-md flex-1 md:block" role="search" aria-label={role === "admin" ? "Search doctors" : "Search patients"}>
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[#9FB3C8]" />
+              <label htmlFor="topbar-search" className="sr-only">
+                {role === "admin" ? "Search doctors by name, email or registration number" : "Search patients by name or ID"}
+              </label>
               <input
+                id="topbar-search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder={role === "admin" ? "Search doctors by name, email or registration no.…" : "Search patients by name or ID…"}
                 data-testid="topbar-search-input"
+                aria-label={role === "admin" ? "Search doctors" : "Search patients"}
                 className="h-10 w-full rounded-lg border border-soft-border bg-page pl-10 pr-3 text-sm text-navy placeholder:text-[#9FB3C8] transition-[border-color,box-shadow] focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/20"
               />
             </form>
@@ -318,7 +332,7 @@ export default function AppShell({ role }: { role: AnyRole }) {
           </DropdownMenu>
         </header>
 
-        <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 lg:p-8">
+        <main id="main-content" tabIndex={-1} role="main" className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-6 lg:p-8">
           {role === "patient" && <CareRequestBanner />}
           {role === "patient" && <ReminderBanner />}
           <Outlet />
